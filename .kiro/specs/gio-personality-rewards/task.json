@@ -1,0 +1,7 @@
+{
+  "task_id": "gio-personality-rewards",
+  "task_description": "ROADMAP A (Gio's name, moods, reactions, 9 friends, shell stickers) and I (badges, garden, calm streak) in GIO, browser-only progress in localStorage, both age modes, phones and tablets.",
+  "status": "pending",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003"],
+  "blocked_reason": null
+}

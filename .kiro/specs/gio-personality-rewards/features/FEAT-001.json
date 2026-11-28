@@ -1,0 +1,28 @@
+{
+  "id": "FEAT-001",
+  "type": "feat",
+  "description": "Pure rules and storage for friends, stickers, shell, streak, mood and Gio's lines. Independent of the UI; FEAT-002 and FEAT-003 depend on it. Read the design decisions in .agents/tasks/gio-personality-rewards/plan.md first.",
+  "status": "completed",
+  "steps": [
+    "Create src/ui/gio/catalog.ts: FriendId and StickerId unions; FRIENDS (id, name, species, idea label, unlock hint in kid words, modes, unlock rule key) with the 9 friends in the plan (octopus Olly/REPEAT, ladybird Dot/bug fixed, chameleon Chip/2+ colours, pufferfish Puff/CIRCLE, squirrel Nutmeg/MAKE, owl Hoot/IF, beaver Bree/TO, spider Spindle/RECURSION, frog Hop/WHEN); STICKERS (9 concept stickers named from CONCEPTS[...].badge in src/logo/quests.ts, plus first-drawing and bug-fixer); SHELL_SLOTS = 7.",
+    "Create src/ui/gio/rewards.ts (no React, no DOM): RewardsState {v:1, friends, stickers, shell (7 slots), days}; emptyRewards; parseRewards(unknown) that drops unknown ids, repairs shell length and duplicates and never throws; RewardEvent = run-ok {features, colours, drewLines} | quest-done {questId, features, colours, newBadge} | bug-fixed; applyEvent(state, event, today) returning {state, newFriends, newStickers}, idempotent, auto-placing a new sticker into the first free shell slot, treating a completed debugging quest as bug-fixed, and adding today to days (max 400, sorted, unique); placeSticker(state, slot, id|null) that only allows earned stickers and moves a sticker that is already worn; backfillFromProgress(completedQuestIds, today) using QUESTS needs.uses and badge completeness per audience, without adding days; localDateKey(Date), weekView(days, today) giving 7 entries {date, learned, isToday}, daysThisWeek, totalDays, daysAway(days, today) using noon-local dates so DST does not shift days.",
+    "Create src/ui/gio/mood.ts: GioMood = idle|happy|curious|thinking|cheer|calm; moodFor({kind, mood?}) with defaults success to happy, problem to curious, info to idle, and an explicit mood always winning.",
+    "Create src/ui/gio/lines.ts: Gio's greeting, run-start, success and not-yet pools per mode in kid language, no emoji; pickLine(pool, counter) deterministic (no Math.random); welcomeBack line; friendIntro(friend) line that fits inside one bubble message.",
+    "Create src/ui/rewards.ts: useRewards() like src/ui/progress.ts (key gio.rewards, read/parse, try/catch on write, backfill when the key is missing and gio.progress has quest ids) returning {state, record(event), wear(slot, id|null)}; record returns the newly earned friends and stickers.",
+    "Create tests/rewards.test.ts covering: each friend unlocks on its event only; run-ok with no feature unlocks nothing; applyEvent twice gives no second unlock; sticker auto-placement and the 7 slot limit; placeSticker rejects unearned stickers and moves a worn one; parseRewards on garbage, wrong version and duplicate shell entries; backfill for a little and a coder history; weekView, daysAway and DST-boundary dates; totalDays never decreases after a long gap; moodFor with and without explicit mood."
+  ],
+  "acceptance_criteria": [
+    "npm test passes with the new tests/rewards.test.ts and all earlier tests",
+    "npm run typecheck and npm run lint pass",
+    "src/ui/gio/*.ts import no React and no DOM globals",
+    "Every friend and sticker id in catalog.ts has name, hint and modes",
+    "No random numbers or Date.now inside pure functions; today is always passed in"
+  ],
+  "verification": [
+    "npm test",
+    "npm run typecheck",
+    "npm run lint"
+  ],
+  "blocked_reason": null,
+  "findings": "Added src/ui/gio/{catalog,rewards,mood,lines}.ts, src/ui/rewards.ts, tests/rewards.test.ts (38 tests). npm test 180 passed, typecheck and lint exit 0. API for later steps: applyEvent(state,event,today) -> {state,newFriends,newStickers}; RewardEvent kinds run-ok{features,colours,drewLines} | quest-done{questId,features,colours,newBadge} | bug-fixed; placeSticker(state,slot,id|null); useRewards() -> {state,record,wear}; record returns {newFriends,newStickers}. Helpers: weekView, daysThisWeek, totalDays, daysAway, localDateKey, friendById, stickerById, FRIENDS, STICKERS, FRIEND_IDS, STICKER_IDS, pickLine, LINES[mode].{greeting,runStart,success,notYet}, welcomeBackLine(), friendIntro(friend), moodFor({kind,mood?}). Sticker ids are Concept names plus first-drawing and bug-fixer (art Record<StickerId,..> needs 11 entries). Colours sticker modes: little only (coder has no colours quest). Catalog stickers/friends carry modes for filtering. A coder run credited with 2 colours unlocks chip; quest-done with newBadge grants the concept sticker; the caller must pass features from features(program) and colours count. useRewards backfills once when gio.rewards is missing. No mood field on BubbleMessage yet (FEAT-002). Privacy page: add gio.rewards if present."
+}

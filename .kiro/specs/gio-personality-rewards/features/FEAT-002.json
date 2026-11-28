@@ -1,0 +1,32 @@
+{
+    "id":  "FEAT-002",
+    "type":  "feat",
+    "description":  "Gio comes alive: mood faces and reactions on the sprite, original friend and sticker art, and wiring of mood plus reward events into Studio.tsx (with the friend dialog). Depends on FEAT-001. Read the decisions in plan.md (moods, credited runs, one-utterance rule, calm mood for the Phase 1 redirect).",
+    "status":  "completed",
+    "steps":  [
+                  "Extend src/ui/components/TurtleSprite.tsx with optional props mood (default idle) and stickers (7-slot array, default none). Draw face variants as inline SVG over the existing head: idle smile, happy (closed arc eyes, blush, wide smile), curious (one raised brow, small mouth), thinking (eyes up, three dots), cheer (sparkles), calm (soft smile, steady eyes). Draw worn stickers on the 7 shell spots (centre hexagon plus six segments). Keep AskTurtle.tsx and ModePicker.tsx working unchanged.",
+                  "Create src/ui/components/gio/StickerArt.tsx with 11 original sticker drawings typed Record\u003cStickerId, ...\u003e and src/ui/components/gio/FriendArt.tsx with 9 original friend drawings typed Record\u003cFriendId, ...\u003e, each with a small idle animation. No colour-only meaning: every sticker has its own shape.",
+                  "Add CSS to src/ui/styles.css: tilt for curious, dance for happy, sparkle for cheer, friend idle animations. Every infinite animation ends on its rest pose; faces stay visible under prefers-reduced-motion; no new text colours below 4.5:1.",
+                  "Add optional mood?: GioMood to BubbleMessage in src/ui/components/TurtleBubble.tsx and pass mood and worn stickers to its sprite. Pass mood and stickers through Stage.tsx props into the stage turtle while keeping the existing confetti and the heading rotation wrapper.",
+                  "Create src/ui/components/FriendDialog.tsx: role=dialog, aria-labelledby, focus on its button, Escape closes, focus returns to the previously focused element, friend art, name, why they came, button \u0027Hi, \u003cname\u003e!\u0027. Silent (no speech call).",
+                  "In src/ui/pages/Studio.tsx (small edits): derive mood with moodFor(bubble), thinking while asking, decay to idle after 5 seconds; keep refs for uncredited code (latest AI answer, active quest starter, code opened from a shared link) and the last failed run; call record() on a credited successful run (features via check(code) then features(program) from src/logo/quests.ts, colours and drewLines from res.result.events), on quest pass (with newBadge), and on a bug fix; fold any friend introduction and new sticker into the single success bubble text (one utterance) and show a toast for stickers; replace generic Ta-da/Here I go strings with pickLine lines; leave interpreter error messages untouched.",
+                  "Give BubbleMessage the optional mood so Phase 1\u0027s kid-safe redirect can set mood \u0027calm\u0027. If the redirect code already exists on this branch, set it; otherwise note in findings the exact place the merge step must set it."
+              ],
+    "acceptance_criteria":  [
+                                "A correct run in coder mode makes Gio dance with a happy face; a run with an error makes him tilt with a curious face; both are visible in a screenshot",
+                                "Completing quest c-repeat in the browser opens the Olly friend dialog and the bubble text mentions Olly once",
+                                "Pressing Run on unmodified AI code, a quest starter or a shared-link drawing records no reward",
+                                "With prefers-reduced-motion the faces still show and nothing keeps moving",
+                                "AskTurtle and ModePicker still render the turtle correctly",
+                                "npm run typecheck, npm run lint, npm test and npm run build pass"
+                            ],
+    "verification":  [
+                         "npm run typecheck",
+                         "npm run lint",
+                         "npm test",
+                         "npm run build",
+                         "npm run build \u0026\u0026 npm start (port 3001) then check in headless Edge: a correct run, an error run, completing c-repeat, and read-aloud text unchanged for the same actions"
+                     ],
+    "blocked_reason":  null,
+    "findings":  "Added src/ui/gio/earned.ts (Earned, announce, runSignals, mergeEarned, stickerNames, hasEarned), components/gio/{StickerArt,FriendArt}.tsx (STICKER_ART Record\u003cStickerId,..\u003e, StickerPicture({id,size}); FRIEND_ART Record\u003cFriendId,..\u003e, FriendPicture({id,size})), components/FriendDialog.tsx; TurtleSprite takes mood and stickers (7 shell slots); TurtleBubble and Stage take mood and stickers; BubbleMessage.mood added. Studio.tsx: useRewards, mood decays to idle after 5 s, thinking while asking/explaining, credited-run tracking (borrowedRef for AI answers, quest starters, shared-link code), rewards recorded when a run finishes (onStatus done), bug-fixed after a failed run with different code, friend dialog queue, sticker toast, pickLine for greeting/run-start/success. friendIntro changed to name the friend once. Kid-safe redirect code does NOT exist on this branch: the merge step must set mood: \u0027calm\u0027 on the redirect BubbleMessage (grep the setBubble that shows the redirect in Studio.tsx). Studio still has the rewards state as rewards.shell for FEAT-003 (GardenSheet should call wear from useRewards; Studio currently destructures only state and record). Verified: typecheck, lint, npm test 180 pass, npm run build pass. Headless Edge on :3001: correct run -\u003e cheer/happy face and First drawing sticker; error run -\u003e curious; unchanged quest starter run -\u003e rewards unchanged; typing REPEAT 4 [FD 100 RT 90] in quest c-repeat opens Olly dialog (focus on button, Escape closes and next friend Dot queues), bubble names Olly once; reduced motion leaves 0 running animations. Server needs AI_DAILY_LIMIT env to start. Privacy page: add gio.rewards if it exists."
+}

@@ -1,0 +1,29 @@
+{
+    "id":  "FEAT-003",
+    "type":  "test",
+    "description":  "Visual verification and polish. Add scripts/map-shots.ts (own CDP helper, so edits Phase 2 may make to scripts/gio-shots.ts do not conflict) and npm run check:map-shots, capture the map in both modes at phone, tablet and desktop width, look at every picture and fix visual problems in the UI files until the result is excellent. Depends on FEAT-002.",
+    "status":  "completed",
+    "steps":  [
+                  "Create scripts/map-shots.ts modelled on scripts/gio-shots.ts (headless Edge via CDP, GIO_URL default http://localhost:3001, output folder from GIO_SHOTS_DIR, default the system temp folder). Add \"check:map-shots\": \"tsx scripts/map-shots.ts\" to package.json.",
+                  "Shots for both modes at 390x844 (phone), 820x1180 (tablet) and 1440x1000 (desktop): (a) map for a new child; (b) map mid-journey with a locked island, a current island with Gio and a waiting review ribbon; (c) an island sheet with silver, gold, locked and bonus tiles; (d) a quest inside a unit (QuestCard with island, unit and stars); (e) a unit mastery moment reached by really solving quests in the page; (f) an island-sailed moment; (g) a review in play. Seed gio.mode, gio.progress and gio.path with dates computed from today, like a returning child.",
+                  "Run npm run build, start the server with PORT=3201 (set GIO_URL=http://localhost:3201 and GIO_SHOTS_DIR=.agents\\tasks\\adventure-map\\shots), run npm run check:map-shots. Open every PNG with the image reader and review: hierarchy, spacing, contrast, tap size, clipping and overflow, animation start state, that the map feels alive and kid-friendly, that Gio and the friends are not cut off. Fix problems in the UI files and re-shoot until each picture is good. Also run the existing npm run check:shots against the same server to confirm the garden screens still render.",
+                  "Stop the server on port 3201 and delete any temporary .ps1 files. Run the full check set: npm run typecheck, npm run lint, npm test, npm run build, npm run check:python.",
+                  "Record the commands and results (test count, shot file names) in the commit message and in this feature\u0027s findings."
+              ],
+    "acceptance_criteria":  [
+                                "All required pictures exist in .agents/tasks/adventure-map/shots for both modes at phone and desktop width (and tablet), and each was inspected.",
+                                "No clipped text, overlapping elements, unreadable contrast or horizontal scroll at 390px wide in any picture.",
+                                "npm run check:map-shots and npm run check:shots exit 0 against the server on port 3201; nothing is left running on 3201.",
+                                "typecheck, lint, test, build and check:python all pass."
+                            ],
+    "verification":  [
+                         "npm run typecheck",
+                         "npm run lint",
+                         "npm test",
+                         "npm run build",
+                         "npm run check:python",
+                         "npm run check:map-shots (with GIO_URL=http://localhost:3201 against PORT=3201 npm start)"
+                     ],
+    "blocked_reason":  null,
+    "findings":  "Done on feat/adventure-map. 102 PNGs in .agents/tasks/adventure-map/shots (both modes x phone 390, tablet 820, desktop 1440; 17 per combination: 1-map-new, 2-map-mid(+top,+end), 3-island(+units,+locked), 4-quest(+hint), 5-quest-done, 5-unit-mastered, 6-island-sailed, 6-map-after-sailing, 7-map-review, 7-review-1, 7-review-1-done, 7-review-done); all were viewed. Fixes from review: Studio read-aloud/explain row wrapped (it overflowed 26px left on Little phone), friend art fin/tail/feet were displaced by transform-box:fill-box (rotate attribute replaced by CSS rotate), friend svg overflow visible, celebration copy no longer repeats the title, island sheet capped at 540px wide. npm run check:map-shots exits 0 (it fails on any sideways overflow at 390) and check:shots exits 0 against PORT=3201 (needs AI_DAILY_LIMIT=5 too). typecheck, lint, npm test 470 pass, build, check:python pass. Server on 3201 stopped. Known minor: the transient toast (New badge) overlaps the Go bar on phones for a few seconds."
+}

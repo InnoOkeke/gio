@@ -1,0 +1,35 @@
+{
+    "id":  "FEAT-002",
+    "type":  "feat",
+    "description":  "The adventure map experience. Replaces the QuestMap list with a world map of islands, an island sheet with units and star states, a mastery moment overlay, spaced review flow, QuestCard context, garden art reuse and layout for 48 flowers, privacy and docs updates. Depends on FEAT-001 (state.ts, islands.ts, help.ts, useProgress). Quality bar: Apple/Google senior-designer principles, alive and loved by kids, phones, tablets and desktops, both modes. plan.md decisions 3 to 5 are binding.",
+    "status":  "completed",
+    "steps":  [
+                  "Extract Flower and Tree from src/ui/components/GardenScene.tsx into src/ui/components/gio/GardenArt.tsx and import them in GardenScene; change flowerAt to three staggered rows when quests.length \u003e 24 so 48 flowers do not overlap. GardenSheet props stay unchanged.",
+                  "Create src/ui/path/lines.ts with plain-text copy (no emoji) for the map, mastery moments, review invitations, locked islands and the hint-used note, one pool per audience in the voice of src/ui/gio/lines.ts.",
+                  "Create src/ui/components/IslandArt.tsx: an SVG scene per concept (shape, loop, colour, bug, function, variable, decision, event, recursion) in the concept colour from CONCEPTS, in the garden\u0027s sky and hills palette, with the resident friend via FriendPicture (silhouette and a11y label when not met, full colour when met) and the sticker and tree for a sailed island.",
+                  "Create src/ui/components/AdventureMap.tsx: dialog (full screen on phones, wide centred sheet on tablet and desktop), header with title, islands sailed count, Gio\u0027s garden button and close; a winding trail of islands with states (locked with mist, open, current with Gio on it and a \u0027Go!\u0027 button, sailed); review ribbon (quiet, one at a time); keyboard and screen reader support (aria labels with state, focus on open, Escape, focus returns); 44px or larger targets; motion only through CSS that the global reduced-motion rule already collapses.",
+                  "Create src/ui/components/IslandSheet.tsx: units with three quest tiles each (empty, silver, gold, locked, bonus), \u0027two gold stars to master\u0027 pips, \u0027about ten minutes\u0027, retry-for-gold affordance on silver quests, locked-island explanation with a button to the previous island.",
+                  "Create src/ui/components/MasteryMoment.tsx: overlay for unit mastered, island sailed (shows the badge sticker, resident friend and the next island opening) and review done; Gio mood cheer; focus handling like FriendDialog; shown only after the friend dialog queue is empty.",
+                  "Update QuestCard in src/ui/components/Quests.tsx: island, unit and quest position, review banner (\u0027Review 1 of 2\u0027), gold or silver result, hint-used note; remove the old QuestMap list. Add MapIcon to src/ui/components/icons.tsx. Add styles to src/ui/styles.css using existing tokens.",
+                  "Wire Studio: header button opens the map (aria-label with islands sailed, sun dot when a review is waiting), the map starts quests and reviews (startQuest with context, startReview, finishReview), \u0027Next quest\u0027 follows the next stop, the \u0027quests\u0027 voice command opens the map, MasteryMoment state. Keep edits small and use the names help, startReview, masteryMoment.",
+                  "Update src/ui/pages/Privacy.tsx (line 42 paragraph: gold and silver stars, sailed islands, review dates, browser only), README.md (quests row and feature list) and docs/ROADMAP.md (mark B Built with a short summary like item A). Rewrite the Quests then \u0027Loop it\u0027 clicks in scripts/gio-shots.ts for the map.",
+                  "Commit locally with verification results in the message."
+              ],
+    "acceptance_criteria":  [
+                                "Opening the header button shows the map for the current mode: 3 islands in Little Turtles, 8 in Turtle Coders, correct locked, open, current and sailed states for stored progress.",
+                                "A quest started from an island plays as before and a no-hint pass shows a gold star; using Hint shows the silver note and a silver star; replaying upgrades to gold; two gold stars show the unit mastery moment; finishing all units shows the island-sailed moment, awards the existing concept sticker and friend through useRewards, and opens the next island.",
+                                "A due review appears as a quiet ribbon, plays two quests, and reschedules per plan.md; nothing is ever locked or lost by a late review.",
+                                "An existing child\u0027s progress (cleared quests, badges, garden, stickers) still shows after the update.",
+                                "The map reuses Gio, friend art, sticker art, Flower and Tree; no duplicated reward state; Privacy page describes the new data.",
+                                "Keyboard and screen reader operable; no horizontal scroll at 390px wide; tap targets at least 44px.",
+                                "npm run typecheck, npm run lint, npm test, npm run build pass."
+                            ],
+    "verification":  [
+                         "npm run typecheck",
+                         "npm run lint",
+                         "npm test",
+                         "npm run build"
+                     ],
+    "blocked_reason":  null,
+    "findings":  "Done on feat/adventure-map. Verified: typecheck, lint, npm test (470 pass), build all 0; visual spot check of map (phone 390 and desktop 1440), island sheet and locked island, no horizontal overflow. New: AdventureMap (map + island view in one dialog, useDialog hook in src/ui/useDialog.ts), IslandSheet, IslandArt, MasteryMoment (exports Moment), GardenArt, path/lines.ts. Studio: map opens via questsOpen state (name kept), review state in review/reviewRef, startReview, goTo(stop), masteryMoment (shown 800ms after solve, only when friend queue empty). For FEAT-003: the server needs AI_DAILY_LIMIT set (e.g. 5) as well as PORT=3201, contrary to context.json; seed gio.path with {v:1,quests:{id:{s:\u0027clean\u0027|\u0027helped\u0027,d:date}},sailed:{key:date},kept:[],reviews:{key:{box,due,last:[]}},reviewedOn:null}; aria labels: header button \u0027Adventure map, ...\u0027, island cards \u0027Name. state\u0027, Go button text \u0027Go!\u0027, Back button \u0027Back to the map\u0027, moment dialog aria-labelledby moment-title, tiles \u0027Quest N: title, state\u0027. Not yet visually checked: mastery moment, review in play, QuestCard stars, little mode, tablet width. gio-shots friend flow now seeds c-line,c-square,c-rectangle,c-triangle then clicks \u0027Adventure map\u0027, \u0027Loop Lagoon\u0027, \u0027Loop it\u0027; not run."
+}

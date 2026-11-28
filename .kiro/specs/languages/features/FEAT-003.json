@@ -1,0 +1,33 @@
+{
+  "id": "FEAT-003",
+  "type": "feat",
+  "description": "AI helper and tutor answer in the chosen language, Logo from the AI is shown in the child's words and still passes validate(), the kid-safe filter covers all four languages, read-aloud and voice commands follow the language, server error text is localised, and the docs are updated. Needs FEAT-001 (words, localizeSource, locales). Plan decisions 9 and 11.",
+  "status": "pending",
+  "steps": [
+    "src/ui/api.ts: send X-Gio-Lang on every request() and `lang` in the AI bodies. src/api/routes/ai.ts: add `lang` (z.enum of the four, default 'en') to logoSchema, explainSchema and hintSchema; src/api/middleware/error-handler.ts, rate-limit.ts and validate.ts read the header and use server messages from the locale files (`serverErrors`), including the zod messages in ai.ts. English output stays identical.",
+    "src/ai/logo-assistant.ts: buildSystemPrompt(style, lang) and explainPrompt add the language block (comments, title, explanation in the child's language; Pidgin means simple natural Nigerian Pidgin; command words stay English; no accents in Logo names), taken from each locale's `ai` field. generateLogo validates the English program with validate(), converts it with localizeSource(code, lang), validates the converted code again, and returns only code that passes both (an English child sees no change). The retry loop and give-up behaviour stay as they are.",
+    "src/ai/tutor.ts: buildHintPrompt(style, level, ctx, lang) answers in the language. leaksFix builds COMMAND_WORDS from the words of all four languages; NUMBER_WORDS and PROGRAMMING_WORDS come from each locale (numberWords, programmingWords: French deux trois quatre ... quart moitie, Spanish dos tres cuatro ... cuarto mitad, Pidgin the number words kids say); level 1 still needs a question mark; the retry messages stay in English because they go to the model. The English quest goal and diagnosis text sent to the model stay English; the model is told to answer in the child's language.",
+    "src/ai/blocklist.ts and moderation.ts: add French, Spanish and Pidgin terms from each locale's `blocked` field (Pidgin ones live in pcm.ts for the user's review), keep whole-word and accent-fold matching, add isBlocked() on AI replies (explain, hint text, program comments) before returning them, and keep the moderation system prompt (already lists the four languages) with a short note that insults and sexual words in any of them are UNSAFE. Fail-closed behaviour is unchanged.",
+    "src/ui/speech.ts: useReadAloud takes the language; pickVoice(lang) matches voice.lang to fr-*, es-*, en-NG then en-* for Pidgin; set utterance.lang; speakable() says the chosen language's word for FD/BK/RT/LT and strips accented-letter punctuation correctly; return `hasVoice` so the read-aloud toggle shows a short translated note when the browser has no voice for French or Spanish. Wire in src/ui/pages/Studio.tsx and the adventure.",
+    "src/ui/voice.ts: recognition.lang from the language (pcm 'en-NG', fr 'fr-FR', es 'es-ES', en navigator or 'en-US'). src/ui/voice-commands.ts: PHRASES per language in each locale's `voice` (phrases and wake words such as 's'il te plait', 'por favor', 'abeg'), normalise() folds accents and keeps letters from all four alphabets (no longer strips a-z only), parseVoiceCommand(text, lang) matches the chosen language and English. Keep exact-phrase matching so 'draw a fast car' is a drawing.",
+    "Tests: extend tests/assistant.test.ts (prompt carries the language block per language, accepted code is localised and passes validate, an invalid localised program is rejected), tests/tutor.test.ts (leak checks catch French, Spanish and Pidgin command words and number words), tests/safety.test.ts (blocklist and moderation prompt cases in all four languages including accented and spaced forms; innocent words not blocked), tests/voice-commands.test.ts (phrases per language incl. accents), a speech voice-picking test with fake voices, tests/api.test.ts (header and body lang, localised errors). All Bedrock calls are mocked like the existing tests.",
+    "Docs: docs/ROADMAP.md Phase 3 section marks languages done (what is covered, the offline budget baseline, Pidgin words awaiting the user's review in src/i18n/locales/pcm.ts); README.md language note; update the Privacy page paragraph if the header description changed. Re-run npm run check:tutor only if Bedrock credentials are set; otherwise say so in findings."
+  ],
+  "acceptance_criteria": [
+    "For each of the four languages, a mocked AI reply is returned only after validate() passes on both the English and the localised program, and the returned code contains that language's command words.",
+    "Tutor hints in French, Spanish and Pidgin are rejected when they contain a command word with a number or a spelled-out number in that language.",
+    "isBlocked and the moderation path refuse unsafe terms in all four languages and allow innocent words (tests include accent, spacing and star tricks).",
+    "Read-aloud uses a voice for the chosen language when the fake voice list has one and reports hasVoice=false otherwise; voice commands run in each language and in English.",
+    "npm run typecheck, npm test, npm run lint, npm run build and npm run check:offline pass; English requests and replies are unchanged."
+  ],
+  "verification": [
+    "npm run typecheck",
+    "npm test",
+    "npm run lint",
+    "npm run build",
+    "npm run check:offline",
+    "npm run check:devices (default screens, LANG=fr)"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

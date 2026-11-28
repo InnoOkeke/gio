@@ -1,12 +1,45 @@
 # How Kiro Was Used to Build GIO
 
-> This document is part of the Kiroween 2026 submission. It is updated as the project grows; sections marked *in progress* describe work that is not finished yet.
+> Part of the Kiroween 2026 submission. GIO was built by a team of two (Innocent Okeke and Tserundede Godswill) in the Kiro IDE from November 17, 2026: 110+ commits, and the test suite grew from under 150 tests to over 2,100 along the way.
 
 ---
 
 ## Kiro IDE
 
-GIO is built inside the Kiro IDE, with Kiro's agent doing the implementation, running the checks, and reviewing its own output in a real browser.
+GIO was built entirely in the Kiro IDE. We used it in two ways:
+
+- **Chat sessions** for conversation, decisions and small changes: the agent read the code, made the edit, ran the checks and reported back.
+- **Workflows** for every big feature: a multi-step run of specialised agents that planned, built and reviewed the feature while the chat session stayed free for other work.
+
+We did not use Kiro CLI, Web or Crew.
+
+---
+
+## Workflows: a crew of agents per feature
+
+Every large feature (the kid-safe AI filter, Gio's personality and garden, the adventure map, Gio's Adventure, the offline app, three new languages) was a Kiro workflow. The chat session wrote a short brief: the goal, the files to start from, the decisions already made with us, and the checks that prove the work is done. The workflow then ran its own agents:
+
+1. **A planner or designer** read the code and wrote the plan: requirements, the decisions with the options it rejected, and an ordered list of feature items, each with acceptance criteria and the commands that prove it.
+2. **A coder** built one feature item at a time in its own git worktree on its own branch, so two workflows could run side by side without touching each other's files, and the main checkout stayed clean.
+3. **Reviewer agents** checked each item against the plan and the project's rules, and either approved it or sent it back with findings. A rejected item went round the fix-and-review loop again.
+4. The last step rebased the branch onto `master` and fast-forwarded it.
+
+Every record those agents wrote is in [`.kiro/specs/`](../.kiro/specs/README.md): the plans, the feature items with their acceptance criteria and findings, and the review verdicts.
+
+What made the biggest difference:
+
+- **Checks as the definition of done.** Each brief named the exact gates (`typecheck`, `lint`, the unit tests, the build, and a real-browser check such as `check:devices`), and commit messages end with the gates that passed. A feature was never "done" because an agent said so.
+- **Decisions stay with people.** When a run hit a real choice, it paused and asked. For the languages work we chose to stop after the screen text was translated and move AI and voice in other languages to the roadmap.
+- **Measure before deciding.** Where a plan depended on something unknown, the workflow ran a spike first. The offline plan measured in headless Edge whether Python could run offline, and the answer (it cannot: its sandboxed frame is outside the service worker's reach) became a recorded decision rather than a guess.
+- **Parallel work.** The offline app and Gio's Adventure ran as two workflows at the same time in separate worktrees.
+
+---
+
+## Specs
+
+`.kiro/specs/` holds seven workflow records (see its [README](../.kiro/specs/README.md)). In Kiro's spec terms, each `plan.md` or `design.md` holds the requirements and the design, and the feature items (`features/FEAT-00n.json`) are the task list, each with acceptance criteria, a status and the coder's findings.
+
+Planning first changed how features turned out. Gio's Adventure started as a read-only design investigation (`gio-adventure/design.md`, nothing in the repo changed) that worked out the level rules and data model before any code. The engine was then built in three reviewed steps (`gio-adventure-logic/`). Compared with asking for a feature in one go, the spec-first runs produced fewer surprises: each feature item was small enough to check, and the reviewer had a written plan to check it against.
 
 ---
 
@@ -95,12 +128,10 @@ Each UI change was checked with headless Microsoft Edge screenshots at laptop an
 
 ---
 
-## Specs *(in progress)*
+## Deploying to AWS from the IDE
 
-Requirements, design and task files for GIO will live in `.kiro/specs/`.
+GIO runs on AWS: API Gateway (HTTPS) in front of an EC2 instance running nginx and Node, with the Bedrock API key in Parameter Store as a SecureString. The Kiro agent set this up and deploys it from the IDE with the AWS CLI: it pushes to GitHub, sends `deploy/update.sh` to the instance through Systems Manager Run Command, waits for the result and the health check, and then runs the browser checks against the live site. The agent never reads or prints the key.
 
----
+## MCP
 
-## MCP *(in progress)*
-
-The AWS MCP server (via the AWS Agent Toolkit) is configured for this workspace's Kiro setup. How it is used will be documented here as the deployment work begins.
+The AWS MCP server is configured for our Kiro setup through the AWS Agent Toolkit, and its rules shaped how the agent worked with AWS (one Region, ask before anything that costs money). The AWS work itself was done with the AWS CLI. The app's own AI (Amazon Bedrock, Qwen3 Coder) is called from GIO's server code, not through MCP.

@@ -1,0 +1,9 @@
+{
+    "reviewDoc":  ".agents\\tasks\\phase1-safety\\review.md",
+    "verdict":  "APPROVED",
+    "findings":  [
+                     "Moderation failures and unsafe prompts use daily-cap slots because siteCap runs before moderation (documented, non-blocking); optionally refund on 503.",
+                     "UNSAFE 422 path has no automated test, only live checks in the commit message (deliberate under no-mocks, non-blocking).",
+                     "Blocklist also scans Logo code on /explain, so identifiers like \"ass\" or \"meth\" would be turned away (possible, non-blocking)."
+                 ]
+}

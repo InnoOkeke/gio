@@ -1,0 +1,7 @@
+{
+  "task_id": "adventure-map",
+  "task_description": "ROADMAP B in GIO: replace the quest list with an adventure map of islands (one per concept, per age mode), units of 3 quests, mastery by two gold (no-hint) stars per unit, spaced reviews, migration of existing localStorage progress, shared help signal for Phase 2. Binding decisions are in plan.md.",
+  "status": "pending",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003"],
+  "blocked_reason": null
+}

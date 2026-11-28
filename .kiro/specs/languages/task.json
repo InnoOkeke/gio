@@ -1,0 +1,7 @@
+{
+  "task_id": "resurrection-feat-languages",
+  "task_description": "Add Nigerian Pidgin, French and Spanish alongside English to GIO: language setting, Logo command words, all UI text, AI helper and tutor, read-aloud and voice commands. Plan and decisions are in plan.md.",
+  "status": "pending",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003"],
+  "blocked_reason": null
+}

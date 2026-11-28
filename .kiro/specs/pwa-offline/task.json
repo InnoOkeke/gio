@@ -1,0 +1,7 @@
+{
+  "task_id": "pwa-offline",
+  "task_description": "GIO Phase 3 (PWA half): installable offline app for low-cost phones. Hand-written service worker, manifest and icons, install/update/offline UX, offline behaviour of save and AI, check:offline standing check. Plan with decision record: .agents/tasks/pwa-offline/plan.md. Languages half is out of scope.",
+  "status": "pending",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003"],
+  "blocked_reason": null
+}

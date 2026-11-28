@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![Kiroween 2026](https://img.shields.io/badge/Kiroween-2026-orange.svg)](https://kiroween.devpost.com)
 
-**▶ Try it: [https://2edol04wyk.execute-api.eu-north-1.amazonaws.com](https://2edol04wyk.execute-api.eu-north-1.amazonaws.com)** (runs on AWS; see [deploy/README.md](./deploy/README.md))
+**▶ Try it: [giogame.fun](https://giogame.fun)** (runs on AWS; see [deploy/README.md](./deploy/README.md))
 
 ---
 
@@ -46,9 +46,9 @@ Kids pick a mode on the first screen and can switch any time. A link can choose 
 - 🎮 **Make a game**: `WHEN "up [FD 10]` runs commands each time a key is pressed (up, down, left, right, space), with on-screen buttons for tablets. Kids learn event-driven programming, and the Python version uses the real turtle module's `onkey`. The turtle helper can write games too; GIO test-presses every key before showing one.
 - 🍎 **Real games from one sentence**: a game kit of `WHEN "tick` (a game clock, 10 times a second), `DOT x y` (apples, coins), `DISTANCE x y` (did I catch it?), `SHOW` (a scoreboard, e.g. `SHOW SENTENCE "Score: :score`) and `GAMEOVER`, plus `>=`, `<=` and `<>`. Asking for "a game where I catch apples and win at 5 points" produces a working game.
 - 🎵 **Music and movies**: `PLAY [C D E 2 R G]` plays notes (a number after a note is how many beats it lasts, `R` is a rest), `SETTEMPO 90` sets the speed, `WAIT 30` pauses for half a second, and `FRAME` shows the picture so far as one picture of a flipbook movie. Notes are made in the browser, keys on the stage light up as they play, and Save > Movie turns a `FRAME` program into a GIF with one picture per `FRAME`. Little Turtles get Note, Next picture and Wait blocks.
-- 🗣️ **Voice controls the app**: say "run it", "stop", "slower", "faster", "explain", "save", "undo", "hint" or "start over". Only short exact phrases count as commands, so "draw a fast car" is still a drawing.
-- 🔊 **Reads aloud**: the turtle speaks its messages with the browser's built-in voices, on by default for Little Turtles, so children who can't read yet can still use GIO.
-- 🎤 **Talk to the turtle** using the browser's built-in speech recognition (tap to talk; shown only where the browser supports it).
+- 🗣️ **Voice controls the app** in English, Nigerian Pidgin, French and Spanish: say "run it", "stop", "slower", "faster", "explain", "save", "undo", "hint" or "start over" (or their Pidgin/French/Spanish equivalents). Only short exact phrases count as commands, so "draw a fast car" is still a drawing.
+- 🔊 **Reads aloud**: the turtle speaks its messages with the browser's built-in voices in the active language, on by default for Little Turtles, so children who can't read yet can still use GIO.
+- 🎤 **Talk to the turtle** using the browser's built-in speech recognition in the active language (tap to talk; shown only where the browser supports it).
 - **Tutor mode**: "I'm stuck" gives one hint at a time (Think, Look, Fix). GIO's own interpreter finds the line, and hints never change progress or stickers.
 - **A first win in one tap**: a brand-new child taps one big button, the turtle draws a star, and then they pick a colour to make it their own.
 - **Movies (animated GIF)**: any drawing can be saved as a "watch me draw" GIF, made on the child's own device.
@@ -64,7 +64,7 @@ Kids pick a mode on the first screen and can switch any time. A link can choose 
 - **Kid-safe AI**: every request to the turtle helper (a drawing idea, and the code sent to "Explain") is checked before any code is written. First a local blocklist (src/ai/blocklist.ts) turns away obvious bad words instantly. It matches whole words, so "class" and "Scunthorpe" pass, and it sees through tricks like `sh1t`, `f.u.c.k`, `fuuuck` and `f*ck`. Then Qwen answers SAFE or UNSAFE (src/ai/moderation.ts). Amazon Bedrock Guardrails does not work on this account, so the model does the check. Turned-down requests get a friendly "Let's draw something else!" in the turtle's bubble and a toast, not an error (HTTP 422 with `code: "redirect"`).
 - **Moderation fails closed**: if the safety check cannot run or gives no clear answer (Bedrock down, timeout, odd reply), the request is refused with "I can't check that idea right now. Please try again in a moment." (HTTP 503) and nothing is generated. For a children's product, an unchecked request should never get through. The cost is that a Bedrock outage stops the turtle helper, which would not work then anyway. Writing and running Logo by hand never depends on it.
 - **Privacy page for parents** at `/privacy`, linked from the studio footer and the age picker. It lists what GIO stores (only saved drawings: title and code), what stays in the browser, what is sent to Amazon Bedrock, and that Chrome and Edge speech recognition sends audio to Google or Microsoft.
-- **The daily AI limit survives restarts**: `AI_DAILY_LIMIT` (requests per UTC day for the whole site) is counted in SQLite (table `ai_daily_usage`, one atomic upsert), so restarting or redeploying does not reset it. Requests turned away by the blocklist do not use up the limit; requests the moderation check judges unsafe or cannot check do, because the model was called. The per-IP limiter is still in memory.
+- **The daily AI limit survives restarts**: `AI_DAILY_LIMIT` (requests per UTC day for the whole site) is counted in SQLite (table `ai_daily_usage`, one atomic upsert), so restarting or redeploying does not reset it. Requests turned away by the blocklist never reach the limit, and a request the moderation check judges unsafe or cannot check gets its place back, so only requests that produce an answer count. The per-IP limiter is still in memory.
 
 ---
 
@@ -172,6 +172,8 @@ See [`docs/kiro-usage.md`](./docs/kiro-usage.md).
 This project was built during the [Kiroween 2026 Hackathon](https://kiroween.devpost.com) submission period (October 30 – December 4, 2026).
 
 **Category:** Resurrection — bringing Logo and its turtle back to life for a new generation of kids.
+
+**Team:** Innocent Okeke and Tserundede Godswill.
 
 ---
 
