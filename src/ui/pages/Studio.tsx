@@ -46,6 +46,7 @@ import { haptic } from '../haptics';
 import { makeSticker } from '../export/sticker';
 import { useWindowClass } from '../responsive/useWindowClass';
 import '../responsive/studio.css';
+import '../responsive/header.css';
 import { useToast } from '../components/Toast';
 import { TranslatedCode } from '../components/TranslatedCode';
 import { PythonPanel } from '../components/PythonPanel';
@@ -1661,33 +1662,10 @@ function StudioView({ initial }: { initial: Loaded }) {
         <footer className="studio-footer pt-2 pb-6 text-center text-[14px] font-semibold text-ink-3">
           <span className="studio-footer-note">{t('studio.footer')}
           {!little && t('studio.footerPython')}{' '}</span>
+          {/* Everything else lives in the grouped menu behind the header's ⋯ button. */}
           <span className="inline-flex flex-wrap items-center justify-center gap-3">
-            <Link to="/mathland" className="inline-flex min-h-[48px] items-center px-2 underline underline-offset-4 font-extrabold">
-              {t('mode.mathland')}
-            </Link>
-            <Link to="/stories" className="inline-flex min-h-[48px] items-center px-2 underline underline-offset-4 font-extrabold">
-              {t('mode.stories')}
-            </Link>
-            <Link to="/seasonal" className="inline-flex min-h-[48px] items-center px-2 underline underline-offset-4 font-extrabold">
-              {t('mode.seasonal')}
-            </Link>
-            <button type="button" onClick={() => setTalkOpen(true)} className="inline-flex min-h-[48px] items-center px-2 bg-transparent border-0 cursor-pointer underline underline-offset-4 font-extrabold text-[14px] text-ink-3">
-              {t('talk.row')}
-            </button>
-            <Link to="/classrooms" className="inline-flex min-h-[48px] items-center px-2 underline underline-offset-4 font-extrabold">
-              {t('mode.classrooms')}
-            </Link>
-            <Link to="/ar" className="inline-flex min-h-[48px] items-center px-2 underline underline-offset-4 font-extrabold">
-              {t('mode.ar')}
-            </Link>
-            <Link to="/photo" className="inline-flex min-h-[48px] items-center px-2 underline underline-offset-4 font-extrabold">
-              {t('mode.photo')}
-            </Link>
             <Link to="/explore" className="inline-flex min-h-[48px] items-center px-2 underline underline-offset-4 font-extrabold">
               {t('mode.explore')}
-            </Link>
-            <Link to="/sketchbook" className="inline-flex min-h-[48px] items-center px-2 underline underline-offset-4 font-extrabold">
-              {t('mode.sketchbook')}
             </Link>
             <Link to="/parents" className="inline-flex min-h-[48px] items-center px-2 underline underline-offset-4 font-extrabold">
               {t('studio.parents')}

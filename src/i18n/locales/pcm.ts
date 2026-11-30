@@ -30,6 +30,13 @@ const messages: Messages = {
   /* ---- Common short labels ---- */
   'btn.close': 'Close am',
   'btn.more': 'More',
+  'nav.places': 'Places',
+  'more.s.drawing': 'This drawing',
+  'more.s.learn': 'Learn and play',
+  'more.s.make': 'Make am together',
+  'more.s.grownups': 'For big people',
+  'more.s.settings': 'Settings',
+  'studio.titleEdit': 'Change the name',
   'btn.share': 'Share am',
   'btn.newDrawing': 'New drawing',
   'btn.run': 'Run am',

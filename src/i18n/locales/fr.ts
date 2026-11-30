@@ -10,6 +10,13 @@ const messages: Messages = {
 
   'btn.close': 'Fermer',
   'btn.more': 'Plus',
+  'nav.places': 'Lieux',
+  'more.s.drawing': 'Ce dessin',
+  'more.s.learn': 'Apprendre et jouer',
+  'more.s.make': 'Créer ensemble',
+  'more.s.grownups': 'Pour les adultes',
+  'more.s.settings': 'Réglages',
+  'studio.titleEdit': 'Renommer',
   'btn.share': 'Partager',
   'btn.newDrawing': 'Nouveau dessin',
   'btn.run': 'Lancer',

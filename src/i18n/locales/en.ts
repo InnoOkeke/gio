@@ -15,6 +15,13 @@ export const messages = {
   /* ---- Common short labels ---- */
   'btn.close': 'Close',
   'btn.more': 'More',
+  'nav.places': 'Places',
+  'more.s.drawing': 'This drawing',
+  'more.s.learn': 'Learn and play',
+  'more.s.make': 'Make together',
+  'more.s.grownups': 'For grown-ups',
+  'more.s.settings': 'Settings',
+  'studio.titleEdit': 'Rename',
   'btn.share': 'Share',
   'btn.newDrawing': 'New drawing',
   'btn.run': 'Run',

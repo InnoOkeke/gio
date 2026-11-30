@@ -1,0 +1,325 @@
+/*
+ * The studio header and its menu. One quiet surface in three zones (who, where, what), one accent colour
+ * (Share), monochrome icons at one size, and every target 48px. Loaded after studio.css so it wins.
+ */
+
+.studio-header {
+  background: rgba(250, 248, 243, 0.78);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid rgba(23, 38, 31, 0.08);
+}
+
+.hdr-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Who and what: the logo, a hairline, and the drawing's name. */
+.hdr-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.hdr-divider {
+  flex: none;
+  width: 1px;
+  height: 24px;
+  background: rgba(23, 38, 31, 0.12);
+}
+.hdr-title-wrap {
+  position: relative;
+  flex: 0 1 300px;
+  min-width: 96px;
+}
+.studio-header .studio-header-bar input#title.hdr-title {
+  width: 100%;
+  max-width: none;
+  min-height: 48px;
+  padding: 0 36px 0 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-align: left;
+  text-overflow: ellipsis;
+  outline: none;
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+.studio-header .studio-header-bar input#title.hdr-title:hover {
+  background: rgba(23, 38, 31, 0.04);
+}
+.studio-header .studio-header-bar input#title.hdr-title:focus {
+  background: #fff;
+  border-color: rgba(23, 38, 31, 0.14);
+  box-shadow: 0 0 0 4px rgba(18, 163, 107, 0.16);
+}
+.hdr-title-pencil {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  color: var(--ink-3);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+.hdr-title-wrap:hover .hdr-title-pencil,
+.hdr-title:focus + .hdr-title-pencil {
+  opacity: 0.7;
+}
+@media (pointer: coarse) {
+  /* No hover on touch: the pencil always shows that the name can be changed. */
+  .hdr-title-pencil {
+    opacity: 0.5;
+  }
+}
+
+/* Where to go: one segmented control. */
+.hdr-seg {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+  border-radius: 18px;
+  background: rgba(23, 38, 31, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(23, 38, 31, 0.05);
+}
+.hdr-seg-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--ink-2);
+  font-family: var(--font);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+.hdr-seg-btn:hover {
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(23, 38, 31, 0.08), 0 0 0 1px rgba(23, 38, 31, 0.04);
+}
+.hdr-seg-btn:active {
+  transform: scale(0.97);
+}
+.hdr-seg-label {
+  display: none;
+}
+@media (min-width: 1200px) {
+  .hdr-seg-label {
+    display: inline;
+  }
+}
+.hdr-badge {
+  min-width: 22px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgba(23, 38, 31, 0.08);
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.hdr-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #ffc93c;
+  box-shadow: 0 0 0 2px rgba(250, 248, 243, 1);
+}
+
+/* What to do: Save, Share (the one accent), then language and the menu. */
+.hdr-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: 1 1 0;
+  min-width: max-content;
+}
+.hdr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid rgba(23, 38, 31, 0.12);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(23, 38, 31, 0.06);
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 120ms ease;
+}
+.hdr-btn:hover:not(:disabled) {
+  border-color: rgba(23, 38, 31, 0.2);
+  box-shadow: 0 2px 8px rgba(23, 38, 31, 0.08);
+}
+.hdr-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.hdr-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.hdr-btn:focus-visible,
+.hdr-seg-btn:focus-visible {
+  outline: 3px solid #0b7a4f;
+  outline-offset: 2px;
+}
+.hdr-btn-primary {
+  border-color: #0b7a4f;
+  background: #0b7a4f;
+  color: #fff;
+  box-shadow: 0 1px 2px rgba(11, 122, 79, 0.3), 0 6px 16px rgba(11, 122, 79, 0.18);
+}
+.hdr-btn-primary:hover:not(:disabled) {
+  border-color: #096a44;
+  background: #096a44;
+  box-shadow: 0 1px 2px rgba(11, 122, 79, 0.3), 0 8px 20px rgba(11, 122, 79, 0.24);
+}
+.hdr-icon-btn {
+  width: 48px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-2);
+  box-shadow: none;
+}
+.hdr-icon-btn:hover:not(:disabled) {
+  border-color: transparent;
+  background: rgba(23, 38, 31, 0.06);
+  color: var(--ink);
+  box-shadow: none;
+}
+
+/* Phones: the places sit next to the menu; the name has its own row below. */
+html[data-width='compact'] .hdr-bar {
+  gap: 8px;
+}
+html[data-width='compact'] .hdr-left {
+  flex: 1 1 auto;
+}
+html[data-width='compact'] .hdr-right {
+  flex: none;
+  gap: 8px;
+}
+html[data-width='compact'] .hdr-seg {
+  gap: 8px;
+  padding: 3px;
+}
+html[data-width='compact'] .hdr-seg-btn {
+  padding: 0 8px;
+}
+
+/* Phones on their side: a tighter bar, still one surface. */
+@media (min-width: 600px) and (max-height: 500px) {
+  .hdr-bar {
+    gap: 8px;
+  }
+  .hdr-right {
+    gap: 8px;
+  }
+  .hdr-title-wrap {
+    flex-basis: 180px;
+  }
+  .hdr-seg-btn {
+    padding: 0 10px;
+  }
+}
+
+/* ---------------- The menu ---------------- */
+.save-panel.more-panel {
+  --sheet-width: min(600px, 100%);
+}
+.more-body {
+  padding: 4px 12px 12px;
+}
+.more-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 4px 8px 8px;
+}
+.more-section + .more-section {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(23, 38, 31, 0.07);
+}
+.more-section-title {
+  margin: 0 0 6px;
+  padding: 0 8px;
+  color: var(--ink-3);
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.more-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+@media (min-width: 600px) {
+  .more-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.save-row.more-item {
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 10px;
+  border-radius: 14px;
+}
+.more-item-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: var(--tint, var(--ink-2));
+  background: color-mix(in srgb, var(--tint, #44554c) 12%, #fff);
+}
+.more-item-label {
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.save-row.more-item:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
