@@ -172,6 +172,38 @@ describe('AI endpoint input checks (no model call)', () => {
     expect(status).toBe(404);
     expect(json).toMatchObject({ success: false });
   });
+
+  it('localizes API validation, 404, hint and blocklist messages from X-Gio-Lang and body.lang', async () => {
+    const callLang = async (method: string, urlPath: string, lang: string, body?: unknown) => {
+      const res = await fetch(`${base}${urlPath}`, {
+        method,
+        headers: { 'Content-Type': 'application/json', 'X-Gio-Lang': lang },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      return { status: res.status, json: (await res.json()) as { success: boolean; error?: unknown; code?: string } };
+    };
+
+    const notFoundFr = await callLang('GET', '/api/nope', 'fr');
+    expect(notFoundFr.status).toBe(404);
+    expect(notFoundFr.json.error).toBe('Introuvable');
+
+    const badLogoEs = await callLang('POST', '/api/ai/logo', 'es', { prompt: '   ', lang: 'es' });
+    expect(badLogoEs.status).toBe(400);
+    expect(JSON.stringify(badLogoEs.json.error)).toContain('Dile a la tortuga qué dibujar');
+
+    const badProjectPcm = await callLang('POST', '/api/projects', 'pcm', { title: '', code: 'FD 10' });
+    expect(badProjectPcm.status).toBe(400);
+    expect(JSON.stringify(badProjectPcm.json.error)).toContain('Give your project name');
+
+    const blockedFr = await callLang('POST', '/api/ai/logo', 'fr', { prompt: 'merde', style: 'code', lang: 'fr' });
+    expect(blockedFr.status).toBe(422);
+    expect(blockedFr.json).toMatchObject({ success: false, code: 'redirect' });
+    expect(blockedFr.json.error).toContain('Dessinons autre chose');
+
+    const emptyHintFr = await callLang('POST', '/api/ai/hint', 'fr', { level: 1, code: '', style: 'code', lang: 'fr' });
+    expect(emptyHintFr.status).toBe(400);
+    expect(emptyHintFr.json.error).toContain('Ajoute d’abord quelque chose');
+  });
 });
 
 describe('/py headers for the sandboxed Python frame', () => {

@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { diagnose, diagnosisKey } from '../../logo/diagnose.js';
 import type { Quest } from '../../logo/quests.js';
 import { api, ApiError, type AssistantStyle, type Hint } from '../api';
+import { tr } from '../lang-state';
 import { nextLevel, withHint, type HintLadder, type HintStep } from './ladder';
 
 export interface TutorContext {
@@ -45,12 +46,12 @@ export function useTutor() {
 
     const diagnosis = diagnose(ctx.code, ctx.quest ?? undefined);
     if (ctx.quest && diagnosis.kind === 'works') {
-      setNotice(ALREADY_DONE);
+      setNotice(tr('tutor.alreadyDone'));
       return null;
     }
 
     if (!ctx.quest && diagnosis.kind === 'empty') {
-      setNotice(EMPTY_FREE);
+      setNotice(tr('tutor.emptyFree'));
       return null;
     }
     const key = diagnosisKey(ctx.quest?.id ?? null, diagnosis);
@@ -69,7 +70,7 @@ export function useTutor() {
       return { level, hint };
     } catch (err) {
       if (mine !== ticket.current) return null;
-      setError({ text: err instanceof Error ? err.message : 'I could not think of a hint right now. Try again?', redirect: err instanceof ApiError && err.redirect });
+      setError({ text: err instanceof Error ? err.message : tr('tutor.fallbackError'), redirect: err instanceof ApiError && err.redirect });
       return null;
     } finally {
       if (mine === ticket.current) setLoading(false);

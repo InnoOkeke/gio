@@ -59,3 +59,7 @@ data/
 .env.bak
 
 # NOTE: .kiro/ is intentionally NOT listed here — required for Kiroween 2026 judging
+
+# Private drafts for the Devpost form (not part of the project)
+docs/SUBMISSION.md
+docs/video/

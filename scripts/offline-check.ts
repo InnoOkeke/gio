@@ -20,10 +20,10 @@ import { shareText, todaysPuzzle } from '../src/ui/daily';
 /**
 /**
  * The first measurement (build bc7278978ac4: 1,572,117 B raw, 826,860 B gzip) plus 15 percent.
- * Raw was raised for the fun features (FILL, colouring pages, Daily Turtle Puzzle) and again when the four languages were bundled.
+ * Raw was raised for the fun features (FILL, colouring pages, Daily Turtle Puzzle), the four languages, Photo challenges (/photo), and modernization Waves 1-4.
  * Gzip is what is downloaded. Re-measure after the merge and set the final numbers below.
  */
-const BUDGET_RAW = 2_659_000;
+const BUDGET_RAW = 2_810_000;
 const BUDGET_GZIP = 1_207_000;
 
 const OFFLINE_MESSAGE = 'Gio needs the internet for this one. Drawing and quests still work, and your code is safe on this phone.';
@@ -325,7 +325,12 @@ async function main() {
   expect(await waitFor(`(document.querySelector('.bubble')?.textContent ?? '').includes(${JSON.stringify(OFFLINE_MESSAGE)})`, 8000), 'Explain shows the friendly offline copy');
   await click('button', 'stuck');
   expect(await waitFor(`(document.querySelector('[aria-label="Help from the turtle"]')?.textContent ?? '').includes(${JSON.stringify(OFFLINE_MESSAGE)})`, 8000), "I'm stuck shows the friendly offline copy");
-  await click('button[aria-label="Save"]', '');
+  if (await evaluate(`!!document.querySelector('button[aria-label="Save"]')`)) {
+    await click('button[aria-label="Save"]', '');
+  } else {
+    await click('button[aria-label="More"]', '');
+    await click('[role=dialog] button', 'Save');
+  }
   expect(await waitFor(`(document.querySelector('.toast')?.textContent ?? '').includes(${JSON.stringify(OFFLINE_MESSAGE)})`, 8000), 'Save shows the friendly offline copy');
   expect(apiCalls() === apiBefore, `none of the four AI or save actions made a request to /api (${apiCalls() - apiBefore})`);
   expect((await editorText()) === codeBefore, "the child's code is unchanged afterwards");

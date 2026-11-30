@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyChanges, buildHintPrompt, leaksFix, lineDiff, numberLeak, textProblem } from '../src/ai/tutor.js';
+import { applyChanges, assertHintable, buildHintPrompt, leaksFix, lineDiff, numberLeak, textProblem } from '../src/ai/tutor.js';
 import { diagnose, diagnosisKey } from '../src/logo/diagnose.js';
 import { QUESTS } from '../src/logo/quests.js';
 import type { Hint } from '../src/ui/api.js';
@@ -190,5 +190,44 @@ describe('buildHintPrompt', () => {
     expect(prompt).toContain('at most 2 very short sentences');
     expect(prompt).toContain('Do not use programming words');
     expect(buildHintPrompt('blocks', 3, ctx)).toContain('Use ONLY these block commands');
+  });
+
+  it('adds language instruction when lang is fr, es or pcm', () => {
+    expect(buildHintPrompt('code', 1, ctx, 'en')).not.toContain('Language (');
+    expect(buildHintPrompt('code', 1, ctx, 'fr')).toContain('Language (French)');
+    expect(buildHintPrompt('blocks', 2, ctx, 'es')).toContain('Language (Spanish)');
+    expect(buildHintPrompt('code', 1, ctx, 'pcm')).toContain('Language (Nigerian Pidgin)');
+  });
+});
+
+describe('multilingual tutor leak checks', () => {
+  it('catches localized Logo commands with inputs while letting prose words pass', () => {
+    expect(leaksFix('Essaie AVANCE 100 maintenant.')).toBe(true);
+    expect(leaksFix('Prueba con Répète 4 [FD 50].')).toBe(true);
+    expect(leaksFix('Pon AVANZA :lado en tu código.')).toBe(true);
+    expect(leaksFix('Try COMEBACK 100 make e move.')).toBe(true);
+    expect(leaksFix('Use DOAGAIN 4 [GO 50].')).toBe(true);
+    expect(leaksFix('Fais-le pour 4 bonnes raisons.')).toBe(false);
+    expect(leaksFix('Mira si 4 lados cierran la caja.')).toBe(false);
+  });
+
+  it('catches spelled-out numbers across supported languages (with accent folding)', () => {
+    expect(numberLeak('Il faut tourner de quatre côtés ?')).toBe(true);
+    expect(numberLeak('Gira veintidós veces ?')).toBe(true);
+    expect(numberLeak('Usa cien pasos ?')).toBe(true);
+    expect(numberLeak('Tu peux essayer un autre côté ?')).toBe(false);
+    expect(numberLeak('¿Puedes girar una vez más?')).toBe(false);
+  });
+
+  it('rejects localized programming words and blocked words in blocks hints', () => {
+    expect(textProblem('Regarde ta boucle ?', 1, 'blocks', true, 'fr')).toMatch(/programming words/);
+    expect(textProblem('¿Ves un código raro?', 1, 'blocks', true, 'es')).toMatch(/programming words/);
+    expect(textProblem('Pourquoi merde ?', 1, 'code', true, 'fr')).toMatch(/not suitable/);
+  });
+
+  it('localizes assertHintable messages in fr, es and pcm', () => {
+    expect(() => assertHintable({ code: '', style: 'code', lang: 'fr' })).toThrow(/Ajoute d’abord quelque chose/);
+    expect(() => assertHintable({ code: 'REPEAT 4 [FD 100 RT 90]', style: 'code', questId: 'c-square', lang: 'es' })).toThrow(/Ya lo lograste/);
+    expect(() => assertHintable({ code: 'FD 10', style: 'code', questId: 'missing', lang: 'pcm' })).toThrow(/I no sabi that quest/);
   });
 });

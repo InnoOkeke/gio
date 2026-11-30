@@ -45,4 +45,10 @@ describe('buildSystemPrompt', () => {
     expect(prompt).toContain('WAIT n:');
     expect(prompt).not.toContain('SETTEMPO');
   });
+  it('adds target language instructions for fr, es and pcm while leaving English unchanged', () => {
+    expect(buildSystemPrompt('code', 'en')).not.toContain('Language (');
+    expect(buildSystemPrompt('code', 'fr')).toContain('Language (French)');
+    expect(buildSystemPrompt('blocks', 'es')).toContain('Language (Spanish)');
+    expect(buildSystemPrompt('code', 'pcm')).toContain('Language (Nigerian Pidgin)');
+  });
 });

@@ -1,7 +1,11 @@
 import { noteSchedule, type Tone } from './timeline';
 
 const STORAGE_KEY = 'gio.sound';
+const INSTRUMENT_KEY = 'gio.instrument';
 const MASTER_GAIN = 0.25;
+
+export type InstrumentId = 'piano' | 'marimba' | 'synth' | 'drums';
+export const INSTRUMENTS: readonly InstrumentId[] = ['piano', 'marimba', 'synth', 'drums'];
 
 type AudioContextCtor = typeof AudioContext;
 
@@ -9,6 +13,16 @@ function contextClass(): AudioContextCtor | null {
   if (typeof window === 'undefined') return null;
   const w = window as unknown as { AudioContext?: AudioContextCtor; webkitAudioContext?: AudioContextCtor };
   return w.AudioContext ?? w.webkitAudioContext ?? null;
+}
+
+function readSavedInstrument(): InstrumentId {
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(INSTRUMENT_KEY) : null;
+    if (raw === 'marimba' || raw === 'synth' || raw === 'drums' || raw === 'piano') return raw;
+  } catch {
+    // Ignore storage access errors.
+  }
+  return 'piano';
 }
 
 /**
@@ -20,6 +34,7 @@ class SoundEngine {
   private master: GainNode | null = null;
   private compressor: DynamicsCompressorNode | null = null;
   private muted = false;
+  private activeInstrument: InstrumentId = readSavedInstrument();
 
   constructor() {
     try {
@@ -48,6 +63,19 @@ class SoundEngine {
     if (!on) this.stop();
   }
 
+  get instrument(): InstrumentId {
+    return this.activeInstrument;
+  }
+
+  set instrument(next: InstrumentId) {
+    this.activeInstrument = next;
+    try {
+      localStorage.setItem(INSTRUMENT_KEY, next);
+    } catch {
+      /* ignore */
+    }
+  }
+
   /** Create the audio context. Call from a pointer or key event so iOS allows it. */
   unlock(): void {
     const Ctor = contextClass();
@@ -68,6 +96,11 @@ class SoundEngine {
     this.master.connect(this.compressor);
   }
 
+  /** Schedule a short note preview when tapping a beat pad or instrument button. */
+  preview(hz: number, seconds = 0.22): void {
+    this.play([{ hz, seconds }]);
+  }
+
   /** Schedule the notes to start now. Rests and a muted engine make no sound. */
   play(tones: readonly Tone[]): void {
     if (this.muted) return;
@@ -83,33 +116,43 @@ class SoundEngine {
   }
 
   private tone(ctx: AudioContext, out: GainNode, hz: number, start: number, length: number): void {
-    const attack = 0.008;
-    const release = 0.06;
+    const inst = this.activeInstrument;
+    const attack = inst === 'marimba' ? 0.004 : inst === 'drums' ? 0.002 : 0.008;
+    const release = inst === 'marimba' ? Math.min(0.18, length * 0.7) : inst === 'drums' ? Math.min(0.14, length * 0.8) : 0.06;
     const end = start + length;
     const env = ctx.createGain();
     env.gain.setValueAtTime(0.0001, start);
     env.gain.linearRampToValueAtTime(1, start + attack);
-    env.gain.exponentialRampToValueAtTime(0.6, start + Math.max(attack * 2, Math.min(0.12, length * 0.4)));
-    env.gain.setValueAtTime(0.6, Math.max(start + attack * 2, end - release));
+    const sustain = inst === 'marimba' || inst === 'drums' ? 0.14 : 0.6;
+    env.gain.exponentialRampToValueAtTime(sustain, start + Math.max(attack * 2, Math.min(0.12, length * 0.45)));
+    env.gain.setValueAtTime(sustain, Math.max(start + attack * 2, end - release));
     env.gain.linearRampToValueAtTime(0.0001, end);
     env.connect(out);
 
     const main = ctx.createOscillator();
-    main.type = 'triangle';
-    main.frequency.value = hz;
+    main.type = inst === 'synth' ? 'sawtooth' : inst === 'marimba' ? 'sine' : 'triangle';
+    if (inst === 'drums') {
+      const pitch = Math.max(68, hz * 0.42);
+      main.frequency.setValueAtTime(pitch * 1.9, start);
+      main.frequency.exponentialRampToValueAtTime(pitch, start + Math.min(0.11, length));
+    } else {
+      main.frequency.value = hz;
+    }
     main.connect(env);
     main.start(start);
     main.stop(end + 0.02);
 
-    const upper = ctx.createOscillator();
-    upper.type = 'sine';
-    upper.frequency.value = hz * 2;
-    const upperGain = ctx.createGain();
-    upperGain.gain.value = 0.18;
-    upper.connect(upperGain);
-    upperGain.connect(env);
-    upper.start(start);
-    upper.stop(end + 0.02);
+    if (inst !== 'drums') {
+      const upper = ctx.createOscillator();
+      upper.type = inst === 'synth' ? 'square' : 'sine';
+      upper.frequency.value = inst === 'marimba' ? hz * 4 : hz * 2;
+      const upperGain = ctx.createGain();
+      upperGain.gain.value = inst === 'synth' ? 0.14 : inst === 'marimba' ? 0.1 : 0.18;
+      upper.connect(upperGain);
+      upperGain.connect(env);
+      upper.start(start);
+      upper.stop(end + 0.02);
+    }
   }
 
   /** Hold the music with the paused turtle. */

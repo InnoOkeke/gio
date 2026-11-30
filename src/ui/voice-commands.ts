@@ -1,3 +1,5 @@
+import { getLocale, isLocaleLoaded, type Lang } from '../i18n/index.js';
+
 export type VoiceCommand =
   | 'run'
   | 'pause'
@@ -15,40 +17,49 @@ export type VoiceCommand =
   | 'quiet'
   | 'talk';
 
-/** Exact phrases only, so "draw a fast car" is a drawing, not the "faster" command. */
-const PHRASES: Record<VoiceCommand, string[]> = {
-  run: ['run', 'run it', 'go', 'play', 'start', 'do it', 'again', 'run again', 'play again', 'draw', 'show me'],
-  pause: ['stop', 'pause', 'wait', 'hold on', 'stop it'],
-  step: ['step', 'next step', 'one step', 'step by step'],
-  slower: ['slower', 'slow', 'slow down', 'go slower', 'slowly'],
-  faster: ['faster', 'fast', 'speed up', 'go faster', 'quicker'],
-  zoom: ['zoom', 'super fast', 'really fast', 'very fast', 'rocket'],
-  explain: ['explain', 'explain it', 'explain my code', 'what did i make', 'what does it do', 'tell me about it', 'how does it work'],
-  save: ['save', 'save it', 'save my drawing'],
-  clear: ['clear', 'clear it', 'clean', 'clean up', 'wipe it'],
-  new: ['new', 'new drawing', 'start over', 'start again', 'something new'],
-  undo: ['undo', 'go back', 'oops', 'undo that'],
-  quests: ['quests', 'quest', 'show quests', 'open quests', 'challenges'],
-  hint: ['hint', 'help', 'give me a hint', 'help me', "i'm stuck", 'im stuck', 'i am stuck', 'stuck', 'i need help'],
-  quiet: ['be quiet', 'stop talking', 'quiet', 'shh', 'shush'],
-  talk: ['talk to me', 'read to me', 'read it', 'say it', 'talk'],
-};
+const fold = (text: string): string =>
+  text.replace(/’/g, "'").normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
 
-const LOOKUP = new Map<string, VoiceCommand>();
-for (const [command, phrases] of Object.entries(PHRASES) as [VoiceCommand, string[]][]) {
-  for (const p of phrases) LOOKUP.set(p, command);
+const escapeRegex = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const lookupCache = new Map<string, Map<string, VoiceCommand>>();
+
+function lookupFor(lang: Lang): Map<string, VoiceCommand> {
+  const key = `${lang}:${isLocaleLoaded(lang) ? '1' : '0'}`;
+  const hit = lookupCache.get(key);
+  if (hit) return hit;
+  const map = new Map<string, VoiceCommand>();
+  const addLocale = (l: Lang) => {
+    for (const [command, phrases] of Object.entries(getLocale(l).voice.phrases) as [VoiceCommand, readonly string[]][]) {
+      for (const p of phrases) {
+        const folded = fold(p);
+        if (!map.has(folded)) map.set(folded, command);
+      }
+    }
+  };
+  if (lang !== 'en') addLocale(lang);
+  addLocale('en');
+  lookupCache.set(key, map);
+  return map;
 }
 
-/** Lower-case, drop punctuation and polite or wake words ("please", "hey Gio", "turtle"). */
-export function normalise(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[^a-z' ]+/g, ' ')
-    .replace(/\b(please|hey|ok|okay|gio|geo|turtle|now|can you|could you)\b/g, ' ')
+/** Lower-case, fold accents, drop punctuation and polite or wake words ("please", "hey Gio", "tortue"). */
+export function normalise(text: string, lang: Lang = 'en'): string {
+  const wakeWords = new Set<string>([
+    ...getLocale('en').voice.wakeWords.map(fold),
+    ...(lang === 'en' ? [] : getLocale(lang).voice.wakeWords.map(fold)),
+  ]);
+  const wakeList = [...wakeWords].filter(Boolean).sort((a, b) => b.length - a.length);
+  const wakePattern = new RegExp(`(?<=^|\\s)(?:${wakeList.map(escapeRegex).join('|')})(?=\\s|$)`, 'g');
+  return fold(text)
+    .replace(/[^\p{L}' ]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(wakePattern, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
-export function parseVoiceCommand(text: string): VoiceCommand | null {
-  return LOOKUP.get(normalise(text)) ?? null;
+export function parseVoiceCommand(text: string, lang: Lang = 'en'): VoiceCommand | null {
+  const map = lookupFor(lang);
+  return map.get(normalise(text, lang)) ?? (lang === 'en' ? null : map.get(normalise(text, 'en')) ?? null);
 }

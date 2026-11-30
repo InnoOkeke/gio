@@ -1,4 +1,4 @@
-import type { Messages } from './locales/en.js';
+import type { Messages, ServerErrors } from './locales/en.js';
 
 /** The languages GIO speaks. `pcm` is Nigerian Pidgin (its ISO 639-3 tag, valid in <html lang>). */
 export type Lang = 'en' | 'pcm' | 'fr' | 'es';
@@ -49,7 +49,20 @@ export interface Content {
   /** Adventure text by id: realm names, level titles, intro lines, hints. */
   adventure: Readonly<Record<string, string>>;
 }
-/** Everything one language owns. FEAT-003 adds voice and AI fields. */
+
+export interface AiLocale {
+  name: string;
+  instruction: string;
+}
+
+export interface VoiceLocale {
+  recognitionLang: string;
+  speechLangs: readonly string[];
+  wakeWords: readonly string[];
+  phrases: Readonly<Record<string, readonly string[]>>;
+}
+
+/** Everything one language owns. */
 export interface Locale {
   lang: Lang;
   messages: Messages;
@@ -57,4 +70,10 @@ export interface Locale {
   content: Content;
   /** Logo error text by error key, with {placeholders}. Empty for English: src/i18n/logo-errors.ts holds it. */
   logoErrors: Readonly<Record<string, string>>;
+  ai: AiLocale;
+  voice: VoiceLocale;
+  numberWords: readonly string[];
+  programmingWords: readonly string[];
+  blocked: readonly string[];
+  serverErrors: ServerErrors;
 }

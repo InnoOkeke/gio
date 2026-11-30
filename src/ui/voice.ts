@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { getLocale, translator, type Lang } from '../i18n/index.js';
 
 /* Minimal typing for the Web Speech API, which TypeScript's DOM library doesn't include. */
 interface SpeechRecognitionResultLike {
@@ -27,20 +28,11 @@ function recognitionCtor(): RecognitionCtor | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
-const OFFLINE_VOICE = 'Talking to Gio needs the internet. You can still type.';
-const FRIENDLY_ERRORS: Record<string, string> = {
-  'not-allowed': 'I need permission to use the microphone. A grown-up can allow it in the browser.',
-  'service-not-allowed': 'I need permission to use the microphone. A grown-up can allow it in the browser.',
-  'no-speech': "I didn't hear anything. Tap the microphone and try again.",
-  'audio-capture': "I can't find a microphone.",
-  network: OFFLINE_VOICE,
-};
-
 /**
  * Tap-to-talk speech input using the browser's built-in speech recognition.
  * It only listens after a tap and stops after one phrase; nothing is recorded by GIO.
  */
-export function useVoice(onText: (text: string) => void) {
+export function useVoice(onText: (text: string) => void, lang: Lang = 'en') {
   const [supported] = useState(() => typeof window !== 'undefined' && recognitionCtor() !== null);
   const [listening, setListening] = useState(false);
   const [heard, setHeard] = useState('');
@@ -48,14 +40,19 @@ export function useVoice(onText: (text: string) => void) {
   const recRef = useRef<SpeechRecognitionLike | null>(null);
   const onTextRef = useRef(onText);
   onTextRef.current = onText;
+  const langRef = useRef(lang);
+  langRef.current = lang;
 
   useEffect(() => () => recRef.current?.abort(), []);
 
   const start = useCallback(() => {
     const Ctor = recognitionCtor();
     if (!Ctor || recRef.current) return;
+    const current = langRef.current;
+    const tr = translator(current);
+    const recLang = getLocale(current).voice.recognitionLang;
     const rec = new Ctor();
-    rec.lang = navigator.language || 'en-US';
+    rec.lang = recLang || navigator.language || 'en-US';
     rec.interimResults = true;
     rec.maxAlternatives = 1;
     rec.continuous = false;
@@ -70,7 +67,22 @@ export function useVoice(onText: (text: string) => void) {
       setHeard(text);
     };
     rec.onerror = (e) => {
-      if (e.error !== 'aborted') setError(navigator.onLine === false ? OFFLINE_VOICE : (FRIENDLY_ERRORS[e.error] ?? 'Something went wrong with the microphone. Try again?'));
+      if (e.error === 'aborted') return;
+      if (navigator.onLine === false) {
+        setError(tr('voice.offline'));
+        return;
+      }
+      const key =
+        e.error === 'not-allowed' || e.error === 'service-not-allowed'
+          ? 'voice.notAllowed'
+          : e.error === 'no-speech'
+            ? 'voice.noSpeech'
+            : e.error === 'audio-capture'
+              ? 'voice.noMic'
+              : e.error === 'network'
+                ? 'voice.offline'
+                : 'voice.generic';
+      setError(tr(key));
     };
     rec.onend = () => {
       recRef.current = null;
@@ -87,7 +99,7 @@ export function useVoice(onText: (text: string) => void) {
     } catch {
       recRef.current = null;
       setListening(false);
-      setError('The microphone is busy. Try again in a moment.');
+      setError(tr('voice.busy'));
     }
   }, []);
 

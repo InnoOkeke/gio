@@ -3,9 +3,12 @@ import { z } from 'zod';
 import { isBlocked } from '../../ai/blocklist.js';
 import { explainLogo, generateLogo } from '../../ai/logo-assistant.js';
 import { moderate } from '../../ai/moderation.js';
+import { generatePhotoChallenge, isVisionConfigured } from '../../ai/photo-challenge.js';
 import { assertHintable, hintLogo } from '../../ai/tutor.js';
 import { giveBackDailySlot, takeDailySlot } from '../../db/ai-usage.js';
 import { db } from '../../db/client.js';
+import { serverError, type Lang } from '../../i18n/index.js';
+import { requestLang } from '../middleware/lang.js';
 import { dailyCap, rateLimit } from '../middleware/rate-limit.js';
 import { validate } from '../middleware/validate.js';
 import { MAX_CODE_LENGTH } from './projects.js';
@@ -13,17 +16,22 @@ import { MAX_CODE_LENGTH } from './projects.js';
 const router = Router();
 
 const style = z.enum(['code', 'blocks']).default('code');
+const langField = z.enum(['en', 'pcm', 'fr', 'es']).optional();
 
-const logoSchema = z.object({
-  prompt: z.string().trim().min(1, 'Tell the turtle what to draw').max(500, 'That idea is a bit long. Try saying it in fewer words.'),
-  code: z.string().max(MAX_CODE_LENGTH).optional(),
-  style,
-});
+const logoSchema = (lang: Lang) =>
+  z.object({
+    prompt: z.string().trim().min(1, serverError(lang, 'aiPromptRequired')).max(500, serverError(lang, 'aiPromptTooLong')),
+    code: z.string().max(MAX_CODE_LENGTH).optional(),
+    style,
+    lang: langField,
+  });
 
-const explainSchema = z.object({
-  code: z.string().trim().min(1, 'Write some code first, then I can explain it').max(MAX_CODE_LENGTH),
-  style,
-});
+const explainSchema = (lang: Lang) =>
+  z.object({
+    code: z.string().trim().min(1, serverError(lang, 'aiCodeRequired')).max(MAX_CODE_LENGTH),
+    style,
+    lang: langField,
+  });
 
 // Level 3 (the fix) can be requested directly, without levels 1 and 2. This is deliberate: the site has no accounts or per-child state,
 // so the server cannot know which hints a child has seen. A proof token would need a secret shared by every server instance and would
@@ -34,13 +42,26 @@ const hintSchema = z.object({
   code: z.string().max(MAX_CODE_LENGTH),
   style,
   questId: z.string().max(40).optional(),
+  lang: langField,
 });
+
+const photoSchema = () =>
+  z.object({
+    image: z
+      .string()
+      .min(30)
+      .max(90_000)
+      .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/),
+    label: z.string().trim().max(80).optional(),
+    style,
+    lang: langField,
+  });
 
 // One shared budget per child for every AI request, so the endpoints can't be used to run up costs.
 const limiter = rateLimit({
   windowMs: 5 * 60_000,
   max: 30,
-  message: 'The turtle needs a little rest. Try again in a few minutes.',
+  message: (req) => serverError(requestLang(req), 'aiRateLimit'),
 });
 
 /** AI_DAILY_LIMIT: AI requests per UTC day for the whole site. Must be a positive whole number. */
@@ -55,11 +76,8 @@ function dailyLimit(): number {
 const siteCap = dailyCap({
   max: dailyLimit(),
   take: (day, max) => takeDailySlot(db, day, max),
-  message: "The turtle has done lots of drawing today! You can still write code yourself, and I'll be back tomorrow.",
+  message: (req) => serverError(requestLang(req), 'aiDailyCap'),
 });
-
-const REDIRECT_MESSAGE = "Let's draw something else! I can help with shapes, animals, houses, games and more. What would you like to make?";
-const RETRY_MESSAGE = "I can't check that idea right now. Please try again in a moment.";
 
 /** What a child typed or wrote in this request: the prompt and any code (code can hold comments and words). */
 function childText(body: { prompt?: string; code?: string }): string {
@@ -81,8 +99,9 @@ function blocklistText(body: { prompt?: string; code?: string }): string {
 
 /** Step 1, free: the local blocklist turns away obvious bad words before anything else happens. */
 function blocklist(req: Request, res: Response, next: NextFunction): void {
-  if (isBlocked(blocklistText(req.body as { prompt?: string; code?: string }))) {
-    res.status(422).json({ success: false, error: REDIRECT_MESSAGE, code: 'redirect' });
+  const lang = requestLang(req);
+  if (isBlocked(blocklistText(req.body as { prompt?: string; code?: string }), lang)) {
+    res.status(422).json({ success: false, error: serverError(lang, 'aiRedirect'), code: 'redirect' });
     return;
   }
   next();
@@ -95,63 +114,112 @@ function blocklist(req: Request, res: Response, next: NextFunction): void {
 async function moderation(req: Request, res: Response, next: NextFunction): Promise<void> {
   // The daily cap was counted just before this check. A refused or failed check gives that request back.
   const refund = () => giveBackDailySlot(db, new Date().toISOString().slice(0, 10));
+  const lang = requestLang(req);
   try {
     const verdict = await moderate(childText(req.body as { prompt?: string; code?: string }));
     if (verdict === 'unsafe') {
       refund();
-      res.status(422).json({ success: false, error: REDIRECT_MESSAGE, code: 'redirect' });
+      res.status(422).json({ success: false, error: serverError(lang, 'aiRedirect'), code: 'redirect' });
       return;
     }
     next();
   } catch (err) {
     refund();
     console.error('[ai/moderation] check failed, refusing the request (fail-closed):', err);
-    res.status(503).json({ success: false, error: RETRY_MESSAGE });
+    res.status(503).json({ success: false, error: serverError(lang, 'aiRetry') });
   }
 }
 
-function fail(res: Response, label: string, err: unknown): void {
+function fail(req: Request, res: Response, label: string, err: unknown): void {
   const status = (err as { status?: number }).status === 400 ? 400 : 502;
   if (status === 502) console.error(`[ai/${label}] error:`, err);
-  res.status(status).json({ success: false, error: err instanceof Error ? err.message : 'The turtle helper is not available right now' });
+  res.status(status).json({
+    success: false,
+    error: err instanceof Error ? err.message : serverError(requestLang(req), 'aiUnavailable'),
+  });
 }
 
 /** Part of validation: an unknown or wrong-age quest, an empty free-mode request or a solved quest is a 400 before anything is counted or sent. */
 function hintCheck(req: Request, res: Response, next: NextFunction): void {
   try {
     const body = req.body as z.infer<typeof hintSchema>;
-    assertHintable(body);
+    assertHintable({ ...body, lang: requestLang(req) });
     next();
   } catch (err) {
-    fail(res, 'hint', err);
+    fail(req, res, 'hint', err);
   }
 }
 
 router.post('/logo', limiter, validate(logoSchema), blocklist, siteCap, moderation, async (req, res) => {
   try {
-    const code = await generateLogo(req.body as z.infer<typeof logoSchema>);
+    const body = req.body as { prompt: string; code?: string; style: 'code' | 'blocks'; lang?: Lang };
+    const code = await generateLogo({ ...body, lang: requestLang(req) });
     res.json({ success: true, data: { code } });
   } catch (err) {
-    fail(res, 'logo', err);
+    fail(req, res, 'logo', err);
   }
 });
 
 router.post('/explain', limiter, validate(explainSchema), blocklist, siteCap, moderation, async (req, res) => {
   try {
-    const text = await explainLogo(req.body as z.infer<typeof explainSchema>);
+    const body = req.body as { code: string; style: 'code' | 'blocks'; lang?: Lang };
+    const text = await explainLogo({ ...body, lang: requestLang(req) });
     res.json({ success: true, data: { text } });
   } catch (err) {
-    fail(res, 'explain', err);
+    fail(req, res, 'explain', err);
   }
 });
 
 router.post('/hint', limiter, validate(hintSchema), hintCheck, blocklist, siteCap, moderation, async (req, res) => {
   try {
     const body = req.body as z.infer<typeof hintSchema>;
-    const hint = await hintLogo(body);
+    const hint = await hintLogo({ ...body, lang: requestLang(req) });
     res.json({ success: true, data: hint });
   } catch (err) {
-    fail(res, 'hint', err);
+    fail(req, res, 'hint', err);
+  }
+});
+
+function requireVision(req: Request, res: Response, next: NextFunction): void {
+  if (!isVisionConfigured()) {
+    res.status(501).json({
+      success: false,
+      code: 'vision_unconfigured',
+      error: 'Vision model is not configured on this server. Using on-device photo mode.',
+    });
+    return;
+  }
+  next();
+}
+
+function photoBlocklist(req: Request, res: Response, next: NextFunction): void {
+  const lang = requestLang(req);
+  const label = (req.body as { label?: string }).label;
+  if (label && isBlocked(label, lang)) {
+    res.status(422).json({ success: false, error: serverError(lang, 'aiRedirect'), code: 'redirect' });
+    return;
+  }
+  next();
+}
+
+router.post('/photo', limiter, validate(photoSchema), requireVision, photoBlocklist, siteCap, async (req, res) => {
+  const lang = requestLang(req);
+  try {
+    const body = req.body as { image: string; label?: string; style: 'code' | 'blocks'; lang?: Lang };
+    const result = await generatePhotoChallenge({
+      imageDataUrl: body.image,
+      label: body.label,
+      style: body.style,
+      lang,
+    });
+    if (!result.safe) {
+      giveBackDailySlot(db, new Date().toISOString().slice(0, 10));
+      res.status(422).json({ success: false, error: serverError(lang, 'aiRedirect'), code: 'redirect' });
+      return;
+    }
+    res.json({ success: true, data: result });
+  } catch (err) {
+    fail(req, res, 'photo', err);
   }
 });
 

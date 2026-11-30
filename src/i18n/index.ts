@@ -1,9 +1,9 @@
-import { en } from './locales/en.js';
+import { en, type ServerErrors } from './locales/en.js';
 import { LANGS, type Lang, type Locale } from './types.js';
 
 export { LANGS } from './types.js';
-export type { Lang, LangInfo, Locale, WordTable } from './types.js';
-export type { Messages } from './locales/en.js';
+export type { AiLocale, Lang, LangInfo, Locale, VoiceLocale, WordTable } from './types.js';
+export type { Messages, ServerErrors } from './locales/en.js';
 import { t, plural, type Params } from './format.js';
 export { t, plural };
 export type { Params };
@@ -65,6 +65,12 @@ export type Translate = (key: string, params?: Params) => string;
 export function translator(lang: Lang): Translate {
   const { messages } = getLocale(lang);
   return (key, params) => t(messages, key, params);
+}
+/** A localized server/AI error message, falling back to English if needed. */
+export function serverError(lang: Lang, key: keyof ServerErrors, params?: Params): string {
+  const dict = getLocale(lang).serverErrors as Record<string, string>;
+  const raw = dict[key] ?? en.serverErrors[key];
+  return params ? t({ [key]: raw }, key, params) : raw;
 }
 /** The count message (`key.one` / `key.other`) of a language. */
 export function pluralIn(lang: Lang, key: string, n: number): string {

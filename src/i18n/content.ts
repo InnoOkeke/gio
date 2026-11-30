@@ -1,4 +1,4 @@
-import { getLocale } from './index.js';
+import { getLocale, translator } from './index.js';
 import type { Lang } from './types.js';
 
 /**
@@ -8,6 +8,30 @@ import type { Lang } from './types.js';
  */
 
 export function localizeQuest<Q extends { id: string; title: string; goal: string; hint: string }>(quest: Q, lang: Lang): Q {
+  if (quest.id.startsWith('m-')) {
+    const tr = translator(lang);
+    const title = tr(`mathland.c.${quest.id}.title`);
+    const goal = tr(`mathland.c.${quest.id}.goal`);
+    const hint = tr(`mathland.c.${quest.id}.hint`);
+    return {
+      ...quest,
+      title: title.startsWith('mathland.') ? quest.title : title,
+      goal: goal.startsWith('mathland.') ? quest.goal : goal,
+      hint: hint.startsWith('mathland.') ? quest.hint : hint,
+    };
+  }
+  if (quest.id.startsWith('s-')) {
+    const tr = translator(lang);
+    const title = tr(`seasonal.c.${quest.id}.title`);
+    const goal = tr(`seasonal.c.${quest.id}.goal`);
+    const hint = tr(`seasonal.c.${quest.id}.hint`);
+    return {
+      ...quest,
+      title: title.startsWith('seasonal.') ? quest.title : title,
+      goal: goal.startsWith('seasonal.') ? quest.goal : goal,
+      hint: hint.startsWith('seasonal.') ? quest.hint : hint,
+    };
+  }
   if (lang === 'en') return quest;
   const text = getLocale(lang).content.quests[quest.id];
   if (!text) return quest;

@@ -1,7 +1,9 @@
 import { useContext, type ReactElement } from 'react';
+import type { SeasonId } from '../../logo/seasonal.js';
 import { SHELL_SLOTS, type StickerId } from '../gio/catalog';
 import { GoldenShellContext } from '../gio/golden';
 import type { GioMood } from '../gio/mood';
+import { useOutfit } from '../gio/outfit';
 import { STICKER_ART } from './gio/StickerArt';
 
 const INK = '#0b3d2c';
@@ -88,12 +90,78 @@ function Face({ mood }: { mood: GioMood }): ReactElement {
   }
 }
 
+function OutfitArt({ outfit }: { outfit: SeasonId }): ReactElement {
+  switch (outfit) {
+    case 'spooky':
+      return (
+        <g data-outfit="spooky">
+          <path d="M -11 -31 Q 0 -24 11 -31 L 7 -34 Q 0 -30 -7 -34 Z" fill="#7c3aed" stroke={INK} strokeWidth="1.4" strokeLinejoin="round" />
+          <ellipse cx="1" cy="-54" rx="14" ry="3.2" transform="rotate(-10 1 -54)" fill="#5b21b6" stroke={INK} strokeWidth="1.6" />
+          <path d="M -6 -54 L 3 -60 L 8 -55 Z" fill="#7c3aed" stroke={INK} strokeWidth="1.6" strokeLinejoin="round" />
+          <path d="M -3 -55.5 L 5 -56.8" stroke="#fbbf24" strokeWidth="1.8" strokeLinecap="round" />
+        </g>
+      );
+    case 'festive':
+      return (
+        <g data-outfit="festive">
+          <path d="M -10 -31 Q 0 -26 10 -31 L 9 -34 Q 0 -30 -9 -34 Z" fill="#dc2626" stroke={INK} strokeWidth="1.4" />
+          <path d="M -3 -32 L 3 -32" stroke="#16a34a" strokeWidth="2.4" strokeLinecap="round" />
+          <path d="M 4 -31 L 7 -22 L 10 -24 Z" fill="#dc2626" stroke={INK} strokeWidth="1.4" strokeLinejoin="round" />
+          <path d="M -10 -53 Q 0 -60 11 -53 L 8 -59 Q 11 -57 12 -52 Z" fill="#dc2626" stroke={INK} strokeWidth="1.6" strokeLinejoin="round" />
+          <rect x="-11" y="-55" width="21" height="4" rx="2" fill="#ffffff" stroke={INK} strokeWidth="1.4" />
+          <circle cx="12.5" cy="-52" r="2.6" fill="#ffffff" stroke={INK} strokeWidth="1.4" />
+        </g>
+      );
+    case 'eid':
+      return (
+        <g data-outfit="eid">
+          <path d="M -10 -53 Q 0 -60 10 -53 L 8 -58 Q 0 -60 -8 -58 Z" fill="#0d9488" stroke={INK} strokeWidth="1.6" strokeLinejoin="round" />
+          <path d="M -10 -54 Q 0 -51.5 10 -54" fill="none" stroke="#fbbf24" strokeWidth="2" strokeLinecap="round" />
+          <path d="M 1.5 -58.2 A 2.6 2.6 0 1 0 1.5 -54.2 A 2 2 0 1 1 1.5 -58.2 Z" fill="#fbbf24" />
+          <circle cx="0" cy="-30.5" r="2.3" fill="#fbbf24" stroke={INK} strokeWidth="1.2" />
+        </g>
+      );
+    case 'independence':
+      return (
+        <g data-outfit="independence">
+          <path d="M -11 -31 Q 0 -25 11 -31 L 9 -34 Q 0 -29 -9 -34 Z" fill="#12a36b" stroke={INK} strokeWidth="1.4" />
+          <path d="M -4 -31 Q 0 -28.5 4 -31" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
+          <path d="M -9 -53 L -2 -59.5 L 5 -53 Z" fill="#12a36b" stroke={INK} strokeWidth="1.6" strokeLinejoin="round" />
+          <path d="M -4 -53 L -2 -57.5 L 0 -53 Z" fill="#ffffff" />
+          <circle cx="7" cy="-54.5" r="3" fill="#fbbf24" stroke={INK} strokeWidth="1.3" />
+        </g>
+      );
+    case 'spring':
+      return (
+        <g data-outfit="spring">
+          <path d="M -11 -52 Q 0 -58 11 -52" fill="none" stroke="#16a34a" strokeWidth="2.6" strokeLinecap="round" />
+          <circle cx="-7" cy="-54.5" r="3" fill="#f472b6" stroke={INK} strokeWidth="1.2" />
+          <circle cx="0" cy="-56.5" r="3.4" fill="#fbbf24" stroke={INK} strokeWidth="1.2" />
+          <circle cx="7" cy="-54.5" r="3" fill="#2dd4bf" stroke={INK} strokeWidth="1.2" />
+          <circle cx="0" cy="-56.5" r="1.2" fill="#ffffff" />
+        </g>
+      );
+    case 'summer':
+      return (
+        <g data-outfit="summer">
+          <ellipse cx="0" cy="-55" rx="14" ry="2.8" fill="#fbbf24" stroke={INK} strokeWidth="1.5" />
+          <path d="M -7 -55 Q 0 -60 7 -55 Z" fill="#f59e0b" stroke={INK} strokeWidth="1.4" />
+          <rect x="-10.5" y="-50" width="9" height="5.5" rx="2" fill="#1e293b" stroke="#f59e0b" strokeWidth="1.5" />
+          <rect x="1.5" y="-50" width="9" height="5.5" rx="2" fill="#1e293b" stroke="#f59e0b" strokeWidth="1.5" />
+          <path d="M -1.5 -47.5 L 1.5 -47.5" stroke="#f59e0b" strokeWidth="1.6" strokeLinecap="round" />
+        </g>
+      );
+  }
+}
+
 /**
  * Gio, drawn facing up (heading 0). Rotation is applied by the stage.
  * The face shows his mood and the shell shows the stickers he wears, so it reads without motion.
  */
-export function TurtleSprite({ mood = 'idle', stickers, golden }: { mood?: GioMood; stickers?: readonly (StickerId | null)[]; golden?: boolean }) {
+export function TurtleSprite({ mood = 'idle', stickers, golden, outfit }: { mood?: GioMood; stickers?: readonly (StickerId | null)[]; golden?: boolean; outfit?: SeasonId | null }) {
   const wearsGold = useContext(GoldenShellContext) || golden === true;
+  const { worn } = useOutfit();
+  const activeOutfit = outfit !== undefined ? outfit : worn;
   return (
     <svg viewBox="-60 -60 120 120" width="100%" height="100%" aria-hidden="true" className="turtle-body">
       <g className="gio-pose" data-mood={mood}>
@@ -126,6 +194,7 @@ export function TurtleSprite({ mood = 'idle', stickers, golden }: { mood?: GioMo
             </g>
           );
         })}
+        {activeOutfit && <OutfitArt outfit={activeOutfit} />}
       </g>
     </svg>
   );

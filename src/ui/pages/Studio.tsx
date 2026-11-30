@@ -33,6 +33,9 @@ import { QuestCard } from '../components/Quests';
 import { HintCard } from '../components/HintCard';
 import { SkillCheckBanner } from '../components/SkillCheckBanner';
 import { Stage, type StageHandle } from '../components/Stage';
+import type { BackdropId, StageStamp, StampKind } from '../stage/decor';
+import { recordSnapshot, type SnapshotEntry } from '../snapshots/state';
+import { saveToSketchbook } from '../sketchbook/state';
 import { ActionDock } from '../components/ActionDock';
 import { AskFold } from '../components/AskFold';
 import { FocusOffer, FocusToggle, useFocusMode } from '../components/FocusMode';
@@ -58,10 +61,16 @@ import { useLang, useT } from '../lang';
 import { currentLang, problemText, problemText as questFeedbackText, tr } from '../lang-state';
 import { moodFor, type GioMood } from '../gio/mood';
 import { daysAway, localDateKey } from '../gio/rewards';
+import { useOutfit } from '../gio/outfit';
 import type { LogoEditorHandle } from '../editor/LogoEditor';
 import { CommandKeyRow, applyKey } from '../components/CommandKeyRow';
 import { useKeyboardInset } from '../responsive/useKeyboardInset';
 import { useMode, type AgeMode } from '../mode';
+import { getGhost, saveGhost, type GhostRun } from '../ghost';
+import { saveMathChallenge } from '../mathland/state';
+import { bookIdFromStoryPageId, saveStoryPage } from '../stories/state';
+import { recordDrawing } from '../parents/log';
+import { applyTurn, createTurns, turnsProgram, undoTurn, type TurnsSession } from '../turns/state';
 import { createDelayed } from '../path/delayed';
 import { useQuestHelp } from '../path/help';
 import { islandByKey, islandOf, placeOf } from '../path/islands';
@@ -119,6 +128,12 @@ const ReplayDialog = lazy(() => import('../components/ReplayDialog'));
 const ShareDialog = lazy(() => import('../components/ShareDialog'));
 const ColouringDialog = lazy(() => import('../components/ColouringDialog'));
 const DailyDialog = lazy(() => import('../components/DailyDialog'));
+const SongsDialog = lazy(() => import('../components/SongsDialog'));
+const TalkDialog = lazy(() => import('../components/TalkDialog'));
+const TurnsBar = lazy(() => import('../components/TurnsBar'));
+const StageDecorSheet = lazy(() => import('../components/StageDecorSheet'));
+const PuzzleMakerDialog = lazy(() => import('../components/PuzzleMakerDialog'));
+const SnapshotsDialog = lazy(() => import('../components/SnapshotsDialog'));
 // Each editor loads only in the mode that uses it: dnd-kit with the blocks, CodeMirror with Coder code.
 const BlocksEditor = lazy(() => import('../editor/BlocksEditor').then((m) => ({ default: m.BlocksEditor })));
 const LogoEditor = lazy(() => import('../editor/LogoEditor').then((m) => ({ default: m.LogoEditor })));
@@ -192,6 +207,7 @@ function StudioView({ initial }: { initial: Loaded }) {
   const stageRef = useRef<StageHandle>(null);
   const toast = useToast();
   const progress = useProgress(mode);
+  const { recordSolve: recordSeasonalSolve } = useOutfit();
   /** Where the child got help on the current quest. It decides gold or silver stars. */
   const help = useQuestHelp();
   /** A skill check in play: the stages to skip and which challenge the child is on. */
@@ -205,7 +221,7 @@ function StudioView({ initial }: { initial: Loaded }) {
     shouldOfferFirstWin({ mode, shown: readFirstWin(), completedQuests: progress.completed, learnedDays: rewards.days, draftCode: initial.code, onSharedLink: initial.slug !== null }),
   );
   const firstWin = useFirstWin(offerFirstWin);
-  const readAloud = useReadAloud(little);
+  const readAloud = useReadAloud(little, lang);
   const undoStack = useRef<string[]>([]);
   const tutor = useTutor();
   const stuckRef = useRef<HTMLButtonElement>(null);
@@ -249,6 +265,22 @@ function StudioView({ initial }: { initial: Loaded }) {
   const [daily, setDaily] = useState<{ today: TodaysPuzzle; result: DailyResult | null } | null>(null);
   /** The daily puzzle being played, so a solve is recorded under the number it was opened with. */
   const dailyPlayRef = useRef<TodaysPuzzle | null>(null);
+  const [songsOpen, setSongsOpen] = useState(false);
+  const [talkOpen, setTalkOpen] = useState(false);
+  const [decorOpen, setDecorOpen] = useState(false);
+  const [puzzleOpen, setPuzzleOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [backdrop, setBackdrop] = useState<BackdropId>('plain');
+  const [stamps, setStamps] = useState<StageStamp[]>([]);
+  const [activeStamp, setActiveStamp] = useState<StampKind | null>(null);
+  const [showProtractor, setShowProtractor] = useState(false);
+  const titleRef = useRef(title);
+  titleRef.current = title;
+  const [turns, setTurns] = useState<TurnsSession | null>(null);
+  const [ghostInfo, setGhostInfo] = useState<GhostRun | null>(null);
+  const [ghostOn, setGhostOn] = useState(false);
+  const ghostRef = useRef<{ info: GhostRun | null; on: boolean }>({ info: null, on: false });
+  ghostRef.current = { info: ghostInfo, on: ghostOn };
   const [quest, setQuest] = useState<Quest | null>(null);
   const [questFeedback, setQuestFeedback] = useState<string | null>(null);
   const [questDone, setQuestDone] = useState(false);
@@ -359,6 +391,7 @@ function StudioView({ initial }: { initial: Loaded }) {
     const checked = check(source);
     lastRunRef.current = runSignals(source, !borrowedRef.current.has(source.trim()), res.result.events, checked.ok ? features(checked.program) : []);
     runCountRef.current += 1;
+    recordSnapshot(titleRef.current, source);
     if (sessionRef.current) {
       // Let the arrow keys reach the game instead of the code editor.
       (document.activeElement as HTMLElement | null)?.blur?.();
@@ -372,6 +405,12 @@ function StudioView({ initial }: { initial: Loaded }) {
       setBubble({ kind: 'info', text: tr('studio.noCommands') });
       stageRef.current?.reset();
       return;
+    }
+    if (questRef.current && ghostRef.current.on && ghostRef.current.info) {
+      const g = execute(ghostRef.current.info.code);
+      stageRef.current?.setGhost(g.ok ? g.result : null);
+    } else {
+      stageRef.current?.setGhost(null);
     }
     setBubble({ kind: 'info', text: pickLine(linesFor(modeRef.current, currentLang()).runStart, runCountRef.current) });
     stageRef.current?.load(res.result);
@@ -500,6 +539,7 @@ function StudioView({ initial }: { initial: Loaded }) {
     help.reset();
     setHinted(false);
     setQuestStar(null);
+    setTurns(null);
     setQuest(q);
     setQuestDone(false);
     setQuestFeedback(null);
@@ -508,11 +548,119 @@ function StudioView({ initial }: { initial: Loaded }) {
     replaceCode(q.starter ?? '');
     endGame();
     stageRef.current?.reset();
+    const g = q.id.startsWith('daily-') || q.id.startsWith('m-') || q.id.startsWith('s-') || q.id.startsWith('st-') || q.id.startsWith('ph-') || skill.isActive(q.id) ? null : getGhost(q.id);
+    setGhostInfo(g);
+    setGhostOn(false);
+    stageRef.current?.setGhost(null);
     const target = q.target ? playWithPresses(q.target, q.presses) : null;
     py.release();
     stageRef.current?.setGuide(target?.ok ? target.result : null);
     setBubble({ kind: 'info', text: q.starter ? tr('studio.questBug') : localizeQuest(q, currentLang()).goal });
   };
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const mathId = params.get('math');
+    const seasonId = params.get('season');
+    const storyId = params.get('story');
+    const puzzleToken = params.get('puzzle');
+    if (!mathId && !seasonId && !storyId && !puzzleToken) {
+      try {
+        const raw = window.sessionStorage.getItem('gio.classOpen');
+        if (raw) {
+          window.sessionStorage.removeItem('gio.classOpen');
+          const c = JSON.parse(raw) as { title?: unknown; code?: unknown; prompt?: unknown };
+          if (typeof c.title === 'string' && c.title.trim()) setTitle(c.title.trim());
+          if (typeof c.code === 'string') {
+            replaceCode(c.code);
+            if (c.code.trim()) run(c.code);
+          }
+          if (typeof c.prompt === 'string' && c.prompt.trim()) {
+            setBubble({ kind: 'info', text: c.prompt.trim() });
+          }
+        }
+        const photoRaw = window.sessionStorage.getItem('gio.photoOpen');
+        if (photoRaw) {
+          window.sessionStorage.removeItem('gio.photoOpen');
+          const p = JSON.parse(photoRaw) as { id?: unknown; title?: unknown; goal?: unknown; hint?: unknown; target?: unknown; exactCheck?: unknown };
+          if (typeof p.id === 'string' && typeof p.title === 'string' && typeof p.goal === 'string' && typeof p.target === 'string') {
+            startQuest({
+              id: p.id,
+              audience: mode,
+              concept: 'moves',
+              title: p.title,
+              goal: p.goal,
+              hint: typeof p.hint === 'string' ? p.hint : '',
+              target: p.target,
+              allowMirror: true,
+              needs: p.exactCheck === false ? { drawsSomething: true } : undefined,
+            });
+          }
+        }
+        const sketchRaw = window.sessionStorage.getItem('gio.sketchOpen');
+        if (sketchRaw) {
+          window.sessionStorage.removeItem('gio.sketchOpen');
+          const s = JSON.parse(sketchRaw) as { title?: unknown; code?: unknown; backdrop?: unknown };
+          if (typeof s.title === 'string' && s.title.trim()) setTitle(s.title.trim());
+          if (typeof s.backdrop === 'string' && ['plain', 'grid', 'night', 'ocean', 'market'].includes(s.backdrop)) {
+            setBackdrop(s.backdrop as BackdropId);
+          }
+          if (typeof s.code === 'string') {
+            replaceCode(s.code);
+            if (s.code.trim()) run(s.code);
+          }
+        }
+      } catch {
+        // Ignore sessionStorage failures.
+      }
+      return;
+    }
+    let cancelled = false;
+    if (puzzleToken) {
+      void import('../puzzle/share').then(({ decodeFriendPuzzle }) => {
+        if (cancelled) return;
+        const pz = decodeFriendPuzzle(puzzleToken);
+        if (pz) {
+          startQuest({
+            id: 'pz-friend',
+            audience: mode,
+            concept: 'moves',
+            title: pz.title,
+            goal: pz.title,
+            hint: pz.hint,
+            target: pz.target,
+            allowMirror: true,
+          });
+        }
+        window.history.replaceState(null, '', window.location.pathname);
+      });
+    } else if (mathId) {
+      void import('../../logo/mathland.js').then(({ mathChallengeById, toStudioQuest }) => {
+        if (cancelled) return;
+        const challenge = mathChallengeById(mathId);
+        if (challenge) startQuest(toStudioQuest(challenge, mode));
+        window.history.replaceState(null, '', window.location.pathname);
+      });
+    } else if (seasonId) {
+      void import('../../logo/seasonal.js').then(({ seasonalChallengeById, toSeasonalQuest }) => {
+        if (cancelled) return;
+        const challenge = seasonalChallengeById(seasonId);
+        if (challenge) startQuest(toSeasonalQuest(challenge, mode));
+        window.history.replaceState(null, '', window.location.pathname);
+      });
+    } else if (storyId) {
+      void import('../../logo/stories.js').then(({ storyPageById, toStoryQuest }) => {
+        if (cancelled) return;
+        const page = storyPageById(storyId);
+        if (page) startQuest(toStoryQuest(page, mode, currentLang()));
+        window.history.replaceState(null, '', window.location.pathname);
+      });
+    }
+    return () => {
+      cancelled = true;
+    };
+    // Only run once when entering Studio with a ?math=, ?season=, or ?story= query parameter.
+  }, []);
 
   const leaveQuest = () => {
     momentTimer.current.cancel();
@@ -521,6 +669,9 @@ function StudioView({ initial }: { initial: Loaded }) {
     tutor.reset();
     setQuest(null);
     setQuestFeedback(null);
+    setGhostInfo(null);
+    setGhostOn(false);
+    stageRef.current?.setGhost(null);
     stageRef.current?.setGuide(null);
     setBubble(welcome(mode));
   };
@@ -574,7 +725,9 @@ function StudioView({ initial }: { initial: Loaded }) {
     const run = lastRunRef.current;
     lastRunRef.current = null;
     if (!run?.credited) return { earned: NOTHING, run };
+    const today = localDateKey(new Date());
     let earned = record({ kind: 'run-ok', features: run.features, colours: run.colours, drewLines: run.drewLines });
+    if (run.drewLines) recordDrawing(today);
     const failed = failedCodeRef.current;
     if (failed !== null && failed !== run.code) {
       failedCodeRef.current = null;
@@ -608,6 +761,43 @@ function StudioView({ initial }: { initial: Loaded }) {
         momentTimer.current.schedule(() => setDaily({ today, result: saved }), 800);
         return;
       }
+      if (q.id.startsWith('m-')) {
+        saveMathChallenge(q.id, codeRef.current, localDateKey(new Date()));
+        setFriendQueue((f) => [...f, ...earned.newFriends]);
+        haptic('win');
+        const localized = localizeQuest(q, currentLang());
+        setBubble({ kind: 'success', text: tr('mathland.solvedBubble', { title: localized.title }), mood: 'cheer' });
+        toast.show({ text: tr('mathland.solvedToast', { title: localized.title }) }, 5000);
+        return;
+      }
+      if (q.id.startsWith('s-')) {
+        const res = recordSeasonalSolve(q.id, localDateKey(new Date()));
+        setFriendQueue((f) => [...f, ...earned.newFriends]);
+        haptic('win');
+        const localized = localizeQuest(q, currentLang());
+        setBubble({ kind: 'success', text: tr('seasonal.solvedBubble', { title: localized.title }), mood: 'cheer' });
+        if (res.newlyUnlocked && res.season) {
+          toast.show({ text: tr('seasonal.unlockedToast', { outfit: tr(`seasonal.s.${res.season}.outfit`) }) }, 5500);
+        } else {
+          toast.show({ text: tr('seasonal.solvedToast', { title: localized.title }) }, 5000);
+        }
+        return;
+      }
+      if (q.id.startsWith('st-')) {
+        saveStoryPage(q.id, localDateKey(new Date()));
+        setFriendQueue((f) => [...f, ...earned.newFriends]);
+        haptic('win');
+        setBubble({ kind: 'success', text: tr('stories.solvedBubble', { title: q.title }), mood: 'cheer' });
+        toast.show({ text: tr('stories.solvedToast', { title: q.title }) }, 5000);
+        return;
+      }
+      if (q.id.startsWith('ph-') || q.id.startsWith('pz-')) {
+        setFriendQueue((f) => [...f, ...earned.newFriends]);
+        haptic('win');
+        setBubble({ kind: 'success', text: tr('check.complete', { title: q.title }), mood: 'cheer' });
+        toast.show({ text: tr('check.complete', { title: q.title }) }, 5000);
+        return;
+      }
       const helped = help.used();
       if (skill.isActive(q.id)) {
         // A skill check challenge: no star, clear, review or sticker for the quest. Only the verdict counts.
@@ -624,6 +814,8 @@ function StudioView({ initial }: { initial: Loaded }) {
       }
       const { newBadge, star, unitMastered, islandSailed, opened, masterEarned } = progress.complete(q.id, helped);
       if (masterEarned) record({ kind: 'logo-master' });
+      const ghostRes = saveGhost(q.id, codeRef.current, localDateKey(new Date()));
+      if (ghostRes.saved) setGhostInfo({ code: codeRef.current.trim(), commands: ghostRes.commands, d: localDateKey(new Date()) });
       setQuestStar(star);
       haptic('win');
       const island = islandOf(q.id);
@@ -647,9 +839,24 @@ function StudioView({ initial }: { initial: Loaded }) {
       const base = `${headline}${starLine}`;
       setBubble({ kind: 'success', text: announce(base, all, newBadge, lang), mood: hasEarned(all) ? 'cheer' : undefined });
       const names = stickerNames(all, newBadge, lang).join(tr('word.and'));
-      toast.show({ text: newBadge ? tr('studio.toast.badge', { badge: badgeName, stickers: names ? tr('studio.toast.stickersAfter', { names }) : '' }) : names ? tr('studio.newSticker', { names }) : tr('studio.toast.quest', { title: localizeQuest(q, lang).title }) }, 5000);
+      const ghostMsg =
+        ghostRes.beat && ghostRes.prevCommands !== null
+          ? tr('fun.ghost.beat', { now: ghostRes.commands, before: ghostRes.prevCommands })
+          : '';
+      toast.show(
+        {
+          text:
+            ghostMsg ||
+            (newBadge
+              ? tr('studio.toast.badge', { badge: badgeName, stickers: names ? tr('studio.toast.stickersAfter', { names }) : '' })
+              : names
+                ? tr('studio.newSticker', { names })
+                : tr('studio.toast.quest', { title: localizeQuest(q, lang).title })),
+        },
+        5000,
+      );
     },
-    [progress, record, toast],
+    [progress, record, recordSeasonalSolve, toast],
   );
 
   /* ---------------- player ---------------- */
@@ -810,7 +1017,7 @@ function StudioView({ initial }: { initial: Loaded }) {
 
   const ask = async (prompt: string): Promise<boolean> => {
     finishFirstWin();
-    const command = parseVoiceCommand(prompt);
+    const command = parseVoiceCommand(prompt, lang);
     if (command) {
       doCommand(command);
       return true;
@@ -998,6 +1205,49 @@ function StudioView({ initial }: { initial: Loaded }) {
     const stage = stageRef.current;
     if (stage) setColouring([...stage.events()]);
   };
+  const playSong = (songCode: string) => {
+    if (quest) leaveQuest();
+    setTurns(null);
+    borrowedRef.current.add(songCode.trim());
+    replaceCode(songCode);
+    run(songCode);
+  };
+  const startTurns = () => {
+    if (quest) leaveQuest();
+    setTurns(createTurns('', ''));
+    replaceCode('');
+    stageRef.current?.reset();
+    setBubble({ kind: 'info', text: tr('fun.turns.ready') });
+  };
+  const addTurnMove = (cmd: string) => {
+    setTurns((prev) => {
+      if (!prev) return prev;
+      const next = applyTurn(prev, cmd);
+      const prog = turnsProgram(next, lang);
+      replaceCode(prog);
+      run(prog);
+      return next;
+    });
+  };
+  const undoTurnMove = () => {
+    setTurns((prev) => {
+      if (!prev) return prev;
+      const next = undoTurn(prev);
+      const prog = turnsProgram(next, lang);
+      replaceCode(prog);
+      if (prog) run(prog);
+      else stageRef.current?.reset();
+      return next;
+    });
+  };
+  const renameTurnPlayer = (index: 0 | 1, playerName: string) => {
+    setTurns((prev) => {
+      if (!prev) return prev;
+      const players: [string, string] = [...prev.players] as [string, string];
+      players[index] = playerName;
+      return { ...prev, players };
+    });
+  };
 
   const startNew = () => {
     tutor.reset();
@@ -1007,6 +1257,10 @@ function StudioView({ initial }: { initial: Loaded }) {
       setProject(null);
       setSavedSnapshot('');
     }
+    setTurns(null);
+    setGhostInfo(null);
+    setGhostOn(false);
+    stageRef.current?.setGhost(null);
     if (quest) leaveQuest();
     replaceCode('');
     setTitle(defaultTitle());
@@ -1127,6 +1381,18 @@ function StudioView({ initial }: { initial: Loaded }) {
         sharing={saving}
         onShare={() => void share()}
         onNew={startNew}
+        onMathland={() => navigate('/mathland')}
+        onStories={() => navigate('/stories')}
+        onSeasonal={() => navigate('/seasonal')}
+        onTalk={() => setTalkOpen(true)}
+        onSongs={() => setSongsOpen(true)}
+        onTurns={startTurns}
+        onParents={() => navigate('/parents')}
+        onClassrooms={() => navigate('/classrooms')}
+        onAr={() => navigate('/ar')}
+        onPhoto={() => navigate('/photo')}
+        onExplore={() => navigate('/explore')}
+        onSketchbook={() => navigate('/sketchbook')}
       />
 
       <main className="studio-main flex-1 mx-auto w-full max-w-[1360px] px-4 medium:px-6 py-5 medium:py-6 flex flex-col gap-5">
@@ -1143,11 +1409,91 @@ function StudioView({ initial }: { initial: Loaded }) {
           />
         )}
         {quest ? (
-          <QuestCard quest={quest} done={questDone} feedback={questFeedback} star={questStar} hinted={hinted && !skill.run} review={review ? { index: review.index, total: review.ids.length } : null} eyebrow={quest.id.startsWith('daily-') ? t('fun.daily.eyebrow', { n: (dailyPlayRef.current ?? todaysPuzzle(mode)).number }) : undefined} nextLabel={quest.id.startsWith('daily-') ? t('fun.daily.seeResult') : skill.run ? t('btn.nextChallenge') : review ? (review.index + 1 < review.ids.length ? t('btn.nextReview') : t('btn.finishReview')) : t('btn.nextQuest')} onHint={() => void askForHint()} onNext={quest.id.startsWith('daily-') ? openDaily : nextQuest} onLeave={leaveQuest} onVoice={(text) => {
-            const command = parseVoiceCommand(text);
-            if (command) doCommand(command);
-            else setBubble({ kind: 'info', text: tr('studio.questVoice') });
-          }} />
+          <QuestCard
+            quest={quest}
+            done={questDone}
+            feedback={questFeedback}
+            star={questStar}
+            hinted={hinted && !skill.run}
+            review={review ? { index: review.index, total: review.ids.length } : null}
+            eyebrow={
+              quest.id.startsWith('daily-')
+                ? t('fun.daily.eyebrow', { n: (dailyPlayRef.current ?? todaysPuzzle(mode)).number })
+                : quest.id.startsWith('m-')
+                  ? t('mathland.questEyebrow')
+                  : quest.id.startsWith('s-')
+                    ? t('seasonal.questEyebrow')
+                    : quest.id.startsWith('st-')
+                      ? t('stories.questEyebrow')
+                      : undefined
+            }
+            nextLabel={
+              quest.id.startsWith('daily-')
+                ? t('fun.daily.seeResult')
+                : quest.id.startsWith('m-')
+                  ? t('mathland.backToMathland')
+                  : quest.id.startsWith('s-')
+                    ? t('seasonal.backToSeasonal')
+                    : quest.id.startsWith('st-')
+                      ? t('stories.backToStories')
+                      : skill.run
+                        ? t('btn.nextChallenge')
+                        : review
+                          ? (review.index + 1 < review.ids.length ? t('btn.nextReview') : t('btn.finishReview'))
+                          : t('btn.nextQuest')
+            }
+            onHint={() => void askForHint()}
+            onNext={
+              quest.id.startsWith('daily-')
+                ? openDaily
+                : quest.id.startsWith('m-')
+                  ? () => navigate('/mathland')
+                  : quest.id.startsWith('s-')
+                    ? () => navigate('/seasonal')
+                    : quest.id.startsWith('st-')
+                      ? () => {
+                          const book = bookIdFromStoryPageId(quest.id);
+                          navigate(book ? `/stories?book=${book}` : '/stories');
+                        }
+                      : nextQuest
+            }
+            onLeave={leaveQuest}
+            onVoice={(text) => {
+              const command = parseVoiceCommand(text, lang);
+              if (command) doCommand(command);
+              else setBubble({ kind: 'info', text: tr('studio.questVoice') });
+            }}
+            ghost={
+              ghostInfo
+                ? {
+                    commands: ghostInfo.commands,
+                    active: ghostOn,
+                    onToggle: () => {
+                      const next = !ghostOn;
+                      setGhostOn(next);
+                      if (next) {
+                        const res = execute(ghostInfo.code);
+                        stageRef.current?.setGhost(res.ok ? res.result : null);
+                        run(codeRef.current);
+                      } else {
+                        stageRef.current?.setGhost(null);
+                      }
+                    },
+                  }
+                : null
+            }
+          />
+        ) : turns ? (
+          <Suspense fallback={null}>
+            <TurnsBar
+              session={turns}
+              little={little}
+              onAddTurn={addTurnMove}
+              onUndo={undoTurnMove}
+              onRename={renameTurnPlayer}
+              onDone={() => setTurns(null)}
+            />
+          </Suspense>
         ) : (
           <AskFold widthClass={win.widthClass} layout={win.layout} shortLandscape={win.shortLandscape} open={askOpen} onOpen={setAskOpen} label={little ? t('studio.ask.little') : t('studio.ask.coder')}>
             <AskTurtle mode={mode} hasCode={code.trim().length > 0} busy={asking} onAsk={askAndFold} />
@@ -1161,7 +1507,27 @@ function StudioView({ initial }: { initial: Loaded }) {
             {/* The square stage is sized in CSS from its pane, so the Run button stays on screen. */}
             <div className="studio-stage-slot">
             <div className="studio-stage-box relative">
-              <Stage ref={stageRef} onLine={onLine} onPrint={onPrint} onStatus={onStatus} onGameOver={onGameOver} mood={mood} stickers={rewards.shell} />
+              <Stage
+                ref={stageRef}
+                onLine={onLine}
+                onPrint={onPrint}
+                onStatus={onStatus}
+                onGameOver={onGameOver}
+                mood={mood}
+                stickers={rewards.shell}
+                backdrop={backdrop}
+                stamps={stamps}
+                activeStamp={activeStamp}
+                showProtractor={showProtractor}
+                onPlaceStamp={(x, y) => {
+                  if (!activeStamp) return;
+                  setStamps((prev) => [...prev, { id: `st-${Date.now().toString(36)}`, kind: activeStamp, x, y }].slice(-24));
+                }}
+                onPickLine={(line) => {
+                  editorRef.current?.setRunningLine(line);
+                  setRunningLine(line);
+                }}
+              />
               <FocusToggle focus={focus} />
               <FocusOffer focus={focus} />
               {firstWin.phase === 'offer' && <FirstWinOffer mode={mode} onStart={startFirstWin} onSkip={skipFirstWin} />}
@@ -1197,7 +1563,30 @@ function StudioView({ initial }: { initial: Loaded }) {
                   <ResetIcon />
                 </button>
                 <SoundToggle />
-                <ExportMenu empty={!hasDrawing(stageRef.current?.events() ?? [])} little={little} onPicture={exportPicture} onMovie={openMovie} onDrawingFile={exportSvg} onColouring={openColouring} onSticker={makeWhatsAppSticker} onDaily={openDaily} dailySolved={dailySolved} />
+                <ExportMenu
+                  empty={!hasDrawing(stageRef.current?.events() ?? [])}
+                  little={little}
+                  onPicture={exportPicture}
+                  onMovie={openMovie}
+                  onDrawingFile={exportSvg}
+                  onColouring={openColouring}
+                  onSticker={makeWhatsAppSticker}
+                  onDaily={openDaily}
+                  dailySolved={dailySolved}
+                  onSongs={() => setSongsOpen(true)}
+                  onTurns={startTurns}
+                  onMathland={() => navigate('/mathland')}
+                  onSeasonal={() => navigate('/seasonal')}
+                  onStories={() => navigate('/stories')}
+                  onTalk={() => setTalkOpen(true)}
+                  onSaveSketchbook={() => {
+                    saveToSketchbook({ title: title || DEFAULT_TITLE, code: codeRef.current, mode, backdrop });
+                    toast.show({ text: t('studio.savedSketchbook') });
+                  }}
+                  onDecor={() => setDecorOpen(true)}
+                  onPuzzleMaker={() => setPuzzleOpen(true)}
+                  onHistory={() => setHistoryOpen(true)}
+                />
               </div>
             </div>
 
@@ -1231,10 +1620,19 @@ function StudioView({ initial }: { initial: Loaded }) {
                     className="btn btn-quiet min-h-[48px]"
                     onClick={() => readAloud.setEnabled(!readAloud.enabled)}
                     aria-pressed={readAloud.enabled}
-                    title={readAloud.enabled ? t('studio.readStop') : t('studio.readStart')}
+                    title={
+                      !readAloud.hasVoice
+                        ? t('studio.noVoice')
+                        : readAloud.enabled
+                          ? t('studio.readStop')
+                          : t('studio.readStart')
+                    }
                   >
                     {readAloud.enabled ? <SpeakerIcon /> : <SpeakerOffIcon />} {readAloud.enabled ? t('btn.readingAloud') : t('btn.readAloud')}
                   </button>
+                )}
+                {readAloud.supported && readAloud.enabled && !readAloud.hasVoice && (
+                  <span className="self-center text-[13px] font-bold text-[#6c645a]">{t('studio.noVoice')}</span>
                 )}
                 <button type="button" className="btn btn-quiet min-h-[48px]" onClick={() => void explain()} disabled={explaining || asking}>
                   <BulbIcon className="text-[#f4a72c]" /> {explaining ? t('btn.thinking') : little ? t('btn.whatMade') : t('btn.explainCode')}
@@ -1263,9 +1661,41 @@ function StudioView({ initial }: { initial: Loaded }) {
         <footer className="studio-footer pt-2 pb-6 text-center text-[14px] font-semibold text-ink-3">
           <span className="studio-footer-note">{t('studio.footer')}
           {!little && t('studio.footerPython')}{' '}</span>
-          <Link to="/privacy" className="inline-flex min-h-[48px] items-center px-2 underline underline-offset-4 font-extrabold">
-            {t('studio.privacy')}
-          </Link>
+          <span className="inline-flex flex-wrap items-center justify-center gap-3">
+            <Link to="/mathland" className="inline-flex min-h-[48px] items-center px-2 underline underline-offset-4 font-extrabold">
+              {t('mode.mathland')}
+            </Link>
+            <Link to="/stories" className="inline-flex min-h-[48px] items-center px-2 underline underline-offset-4 font-extrabold">
+              {t('mode.stories')}
+            </Link>
+            <Link to="/seasonal" className="inline-flex min-h-[48px] items-center px-2 underline underline-offset-4 font-extrabold">
+              {t('mode.seasonal')}
+            </Link>
+            <button type="button" onClick={() => setTalkOpen(true)} className="inline-flex min-h-[48px] items-center px-2 bg-transparent border-0 cursor-pointer underline underline-offset-4 font-extrabold text-[14px] text-ink-3">
+              {t('talk.row')}
+            </button>
+            <Link to="/classrooms" className="inline-flex min-h-[48px] items-center px-2 underline underline-offset-4 font-extrabold">
+              {t('mode.classrooms')}
+            </Link>
+            <Link to="/ar" className="inline-flex min-h-[48px] items-center px-2 underline underline-offset-4 font-extrabold">
+              {t('mode.ar')}
+            </Link>
+            <Link to="/photo" className="inline-flex min-h-[48px] items-center px-2 underline underline-offset-4 font-extrabold">
+              {t('mode.photo')}
+            </Link>
+            <Link to="/explore" className="inline-flex min-h-[48px] items-center px-2 underline underline-offset-4 font-extrabold">
+              {t('mode.explore')}
+            </Link>
+            <Link to="/sketchbook" className="inline-flex min-h-[48px] items-center px-2 underline underline-offset-4 font-extrabold">
+              {t('mode.sketchbook')}
+            </Link>
+            <Link to="/parents" className="inline-flex min-h-[48px] items-center px-2 underline underline-offset-4 font-extrabold">
+              {t('studio.parents')}
+            </Link>
+            <Link to="/privacy" className="inline-flex min-h-[48px] items-center px-2 underline underline-offset-4 font-extrabold">
+              {t('studio.privacy')}
+            </Link>
+          </span>
         </footer>
       </main>
 
@@ -1373,6 +1803,86 @@ function StudioView({ initial }: { initial: Loaded }) {
       {daily && (
         <Suspense fallback={null}>
           <DailyDialog today={daily.today} mode={mode} result={daily.result} onPlay={playDaily} onClose={() => setDaily(null)} />
+        </Suspense>
+      )}
+      {songsOpen && (
+        <Suspense fallback={null}>
+          <SongsDialog mode={mode} onPlay={playSong} onClose={() => setSongsOpen(false)} />
+        </Suspense>
+      )}
+      {talkOpen && (
+        <Suspense fallback={null}>
+          <TalkDialog
+            mode={mode}
+            code={code}
+            quest={quest ? localizeQuest(quest, lang) : null}
+            online={typeof navigator === 'undefined' ? true : navigator.onLine}
+            onAppend={(snippet) => {
+              const next = codeRef.current.trim() ? `${codeRef.current.trim()}\n${snippet}` : snippet;
+              replaceCode(next);
+              run(next);
+            }}
+            onReplace={(next) => {
+              replaceCode(next);
+              run(next);
+            }}
+            onRun={() => run(codeRef.current)}
+            onClear={onReset}
+            onUndo={undo}
+            onAskAi={(prompt) => {
+              setTalkOpen(false);
+              void ask(prompt);
+            }}
+            onClose={() => setTalkOpen(false)}
+          />
+        </Suspense>
+      )}
+      {decorOpen && (
+        <Suspense fallback={null}>
+          <StageDecorSheet
+            backdrop={backdrop}
+            activeStamp={activeStamp}
+            stamps={stamps}
+            showProtractor={showProtractor}
+            onBackdrop={setBackdrop}
+            onStamp={setActiveStamp}
+            onClearStamps={() => setStamps([])}
+            onToggleProtractor={() => setShowProtractor((v) => !v)}
+            onClose={() => setDecorOpen(false)}
+          />
+        </Suspense>
+      )}
+      {puzzleOpen && (
+        <Suspense fallback={null}>
+          <PuzzleMakerDialog
+            defaultTitle={title || DEFAULT_TITLE}
+            code={code}
+            onPlayPuzzle={(pz) =>
+              startQuest({
+                id: 'pz-friend',
+                audience: mode,
+                concept: 'moves',
+                title: pz.title,
+                goal: pz.title,
+                hint: pz.hint,
+                target: pz.target,
+                allowMirror: true,
+              })
+            }
+            onClose={() => setPuzzleOpen(false)}
+          />
+        </Suspense>
+      )}
+      {historyOpen && (
+        <Suspense fallback={null}>
+          <SnapshotsDialog
+            onRestore={(entry: SnapshotEntry) => {
+              setTitle(entry.title);
+              replaceCode(entry.code);
+              run(entry.code);
+            }}
+            onClose={() => setHistoryOpen(false)}
+          />
         </Suspense>
       )}
       {toast.view}

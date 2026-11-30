@@ -101,7 +101,7 @@ function LevelPlay({ level: source, mode, adventure }: { level: Level; mode: Age
   const rewards = useRewards();
   const compact = useIsCompact();
   const reduced = useMedia('(prefers-reduced-motion: reduce)');
-  const speech = useReadAloud(mode === 'little');
+  const speech = useReadAloud(mode === 'little', lang);
   const editorRef = useRef<LogoEditorHandle>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const watch = useWatchMode(rootRef);

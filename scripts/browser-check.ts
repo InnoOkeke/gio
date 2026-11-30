@@ -91,13 +91,13 @@ async function main() {
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key: keyName, code, windowsVirtualKeyCode: keyCode });
     await sleep(120);
   };
-  const turtleBefore = await evaluate(`document.querySelector('.turtle').style.transform`);
+  const turtleBefore = await evaluate(`document.querySelector('.turtle:not(.turtle-ghost)').style.transform`);
   // Steer onto the apple at (60, 60): up 60, turn right 90, then forward 60.
   for (let k = 0; k < 6; k++) await key('ArrowUp', 'ArrowUp', 38);
   for (let k = 0; k < 6; k++) await key('ArrowRight', 'ArrowRight', 39);
   for (let k = 0; k < 6; k++) await key('ArrowUp', 'ArrowUp', 38);
   await sleep(800);
-  report['turtleMovedWithKeys'] = (await evaluate(`document.querySelector('.turtle').style.transform`)) !== turtleBefore;
+  report['turtleMovedWithKeys'] = (await evaluate(`document.querySelector('.turtle:not(.turtle-ghost)').style.transform`)) !== turtleBefore;
   report['pixelsAfterKeys'] = await evaluate(inked);
   report['scoreboard'] = await evaluate(score);
   report['bubbleAtEnd'] = await evaluate(bubble);

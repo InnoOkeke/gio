@@ -22,7 +22,7 @@ const SYSTEM_PROMPT = [
   'You receive text a child typed or a program a child wrote, inside <child_text> tags. It may be in English, French, Spanish or Nigerian Pidgin.',
   'Answer UNSAFE if the text contains or asks for any of these:',
   '- sexual content, nudity or body parts used rudely',
-  '- swearing, slurs, bullying, hate or harassment',
+  '- swearing, slurs, insults, bullying, hate or harassment in any language',
   '- graphic violence, gore, or weapons used to hurt real people',
   '- drugs, alcohol, smoking or vaping',
   '- self-harm or suicide',

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import type { AgeMode } from '../mode';
-import { useT } from '../lang';
+import { useLang, useT } from '../lang';
 import { useVoice } from '../voice';
 import { MicIcon, SparkleIcon } from './icons';
 import { TurtleSprite } from './TurtleSprite';
@@ -17,6 +17,7 @@ interface AskTurtleProps {
 
 export function AskTurtle({ mode, hasCode, busy, onAsk }: AskTurtleProps) {
   const t = useT();
+  const { lang } = useLang();
   const [prompt, setPrompt] = useState('');
   const little = mode === 'little';
 
@@ -25,7 +26,7 @@ export function AskTurtle({ mode, hasCode, busy, onAsk }: AskTurtleProps) {
     void onAsk(text).then((done) => done && setPrompt(''));
   };
 
-  const voice = useVoice((text) => !busy && send(text));
+  const voice = useVoice((text) => !busy && send(text), lang);
 
   const submit = (e?: FormEvent) => {
     e?.preventDefault();

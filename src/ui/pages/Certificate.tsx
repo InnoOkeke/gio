@@ -42,7 +42,7 @@ export default function Certificate() {
 
   return (
     <div className="cert-page safe-page min-h-full flex flex-col items-center gap-5 [--page-pad:16px] sm:[--page-pad:24px]">
-      <div className="no-print flex w-full max-w-[920px] flex-col gap-4">
+      <div className="no-print flex w-full max-w-[1360px] flex-col gap-4">
         <div className="flex items-center justify-between gap-3">
           <Wordmark />
           <Link to="/" className="btn btn-quiet min-h-[48px]">
@@ -78,7 +78,7 @@ export default function Certificate() {
         </div>
       </div>
 
-      <div className="cert-sheet w-full max-w-[920px] overflow-hidden rounded-[18px] bg-white shadow-[var(--shadow-2)]">
+      <div className="cert-sheet w-full max-w-[1360px] overflow-hidden rounded-[18px] bg-white shadow-[var(--shadow-2)]">
         <CertificateArt name={name} total={total} stages={stages} tally={tallyLine(stageTally(progress.islands), lang)} date={formatEarned(earnedOn, lang === 'en' ? undefined : lang)} />
       </div>
     </div>

@@ -45,9 +45,18 @@ describe('blocklist', () => {
     'la maison et le soleil',
     'un gato bonito',
     'one two three',
+    'dessine un cercle bleu',
+    'make fine house',
   ])('lets "%s" through', (text) => {
     expect(isBlocked(text)).toBe(false);
   });
+
+  it.each(['putain', 'merde', 'enculé', 'p*tain', 'cabrón', 'gilipollas', 'ashawo', 'oloriburuku'])(
+    'blocks locale-specific profanity "%s"',
+    (text) => {
+      expect(isBlocked(text)).toBe(true);
+    },
+  );
 });
 
 describe('moderation verdict', () => {

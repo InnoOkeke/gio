@@ -33,4 +33,36 @@ describe('voice commands', () => {
       expect(parseVoiceCommand(text)).toBeNull();
     },
   );
+
+  it.each([
+    ['fr', "s'il te plaît dessine", 'run'],
+    ['fr', 'Gio, arrête !', 'pause'],
+    ['fr', 'plus lent', 'slower'],
+    ['fr', 'plus vite', 'faster'],
+    ['fr', 'explique mon code', 'explain'],
+    ['fr', 'je suis bloqué', 'hint'],
+    ['fr', 'lis moi', 'talk'],
+    ['fr', 'run it', 'run'],
+    ['es', 'por favor ejecuta', 'run'],
+    ['es', 'oye tortuga más lento', 'slower'],
+    ['es', 'más rápido', 'faster'],
+    ['es', 'estoy atascada', 'hint'],
+    ['es', 'léeme', 'talk'],
+    ['pcm', 'abeg run am', 'run'],
+    ['pcm', 'slow down', 'slower'],
+    ['pcm', 'fast fast', 'faster'],
+    ['pcm', 'wetin i draw', 'explain'],
+    ['pcm', 'i don stuck', 'hint'],
+    ['pcm', 'keep quiet', 'quiet'],
+  ] as const)('in %s, "%s" is %s', (lang, text, command) => {
+    expect(parseVoiceCommand(text, lang)).toBe(command);
+  });
+
+  it.each([
+    ['fr', 'dessine une voiture rapide'],
+    ['es', 'dibuja un coche rápido'],
+    ['pcm', 'draw one fine big house'],
+  ] as const)('in %s, "%s" stays a drawing prompt', (lang, text) => {
+    expect(parseVoiceCommand(text, lang)).toBeNull();
+  });
 });

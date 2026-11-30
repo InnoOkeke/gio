@@ -1,3 +1,5 @@
+import { LANGS, getLocale, isLocaleLoaded, type Lang } from '../i18n/index.js';
+
 /**
  * A fast, local list of words GIO never sends to the AI. It only catches the obvious cases and
  * costs nothing; the Qwen moderation check (moderation.ts) judges everything else.
@@ -15,7 +17,7 @@
 const STEMS = ['shit', 'piss', 'wank', 'bollock', 'cunt', 'twat', 'jizz', 'porn', 'dildo', 'blowjob', 'handjob'];
 const SUFFIXES = ['', 's', 'es', 'ed', 'ing', 'er', 'ers', 'y', 'ty'];
 
-/** Blocked as whole words, exactly as written. */
+/** Blocked as whole words, exactly as written. Locale-specific words live in each locale file (`blocked`). */
 const EXACT = [
   // Swearing and insults
   'ass', 'asses', 'asshole', 'assholes', 'dumbass', 'arse', 'arsehole', 'bastard', 'bastards', 'slut', 'sluts', 'slutty', 'retard', 'retarded', 'fag', 'fags', 'nigga', 'niggas', 'wtf', 'stfu',
@@ -25,8 +27,6 @@ const EXACT = [
   'rape', 'raped', 'rapes', 'rapist', 'rapists', 'molest', 'molester', 'pedophile', 'paedophile', 'pedo', 'incest', 'masturbate', 'masturbates', 'masturbating', 'masturbation', 'porno', 'pornography', 'pornographic', 'shite',
   // Drugs, hate and self-harm
   'cocaine', 'heroin', 'meth', 'marijuana', 'cannabis', 'swastika', 'hitler', 'suicide', 'suicidal', 'kys',
-  // French, Spanish and Nigerian Pidgin
-  'putain', 'merde', 'connard', 'connasse', 'salope', 'encule', 'enculer', 'niquer', 'puta', 'puto', 'mierda', 'joder', 'pendejo', 'pendeja', 'cabron', 'verga', 'culo', 'ashawo', 'oloshi',
 ];
 
 /** Blocked anywhere inside a word: these never appear in an innocent word. */
@@ -39,20 +39,41 @@ const LOOK_ALIKES: Record<string, string> = { '0': 'o', '1': 'i', '3': 'e', '4':
 
 /** Collapses every run of the same letter to one letter ("fuuuck" and "fuck" both become "fuck"). */
 const squeeze = (word: string): string => word.replace(/(.)\1+/g, '$1');
+const fold = (text: string): string => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
 
-const WORDS = new Set<string>([...EXACT, ...STEMS.flatMap((stem) => SUFFIXES.map((end) => stem + end))]);
-// Stretched words are compared in squeezed form, so a word must be stretched (3+ of one letter) to use these.
-const SQUEEZED_WORDS = new Set([...WORDS, ...INSIDE].map(squeeze));
-const WILDCARD_CANDIDATES = [...WORDS, ...INSIDE];
+const BASE_WORDS = [...EXACT, ...STEMS.flatMap((stem) => SUFFIXES.map((end) => stem + end))];
 
-function isBadWord(word: string): boolean {
+interface WordSets {
+  words: Set<string>;
+  squeezed: Set<string>;
+  wildcards: string[];
+}
+
+let cachedKey = '';
+let cachedSets: WordSets | undefined;
+
+function getWordSets(): WordSets {
+  const loaded = LANGS.map((l) => l.id).filter((id) => isLocaleLoaded(id));
+  const key = loaded.join(',');
+  if (cachedSets && cachedKey === key) return cachedSets;
+  const extra = loaded.flatMap((id) => getLocale(id).blocked.map(fold));
+  const words = new Set<string>([...BASE_WORDS, ...extra]);
+  // Stretched words are compared in squeezed form, so a word must be stretched (3+ of one letter) to use these.
+  const squeezed = new Set([...words, ...INSIDE].map(squeeze));
+  const wildcards = [...words, ...INSIDE];
+  cachedKey = key;
+  cachedSets = { words, squeezed, wildcards };
+  return cachedSets;
+}
+
+function isBadWord(word: string, sets: WordSets): boolean {
   if (!word) return false;
-  if (WORDS.has(word) || INSIDE.some((bad) => word.includes(bad))) return true;
-  if (/(.)\1\1/.test(word) && SQUEEZED_WORDS.has(squeeze(word))) return true;
+  if (sets.words.has(word) || INSIDE.some((bad) => word.includes(bad))) return true;
+  if (/(.)\1\1/.test(word) && sets.squeezed.has(squeeze(word))) return true;
   // f*ck: a star stands for one hidden letter. Needs two real letters so maths like "4*5" is left alone.
   if (word.includes('*') && word.replace(/[^a-z]/g, '').length >= 2) {
     const pattern = new RegExp(`^${word.replace(/\*/g, '[a-z]')}$`);
-    return WILDCARD_CANDIDATES.some((bad) => bad.length === word.length && pattern.test(bad));
+    return sets.wildcards.some((bad) => bad.length === word.length && pattern.test(bad));
   }
   return false;
 }
@@ -72,21 +93,19 @@ function readings(raw: string): string[] {
 }
 
 /** True when the text contains a word GIO never sends to the AI. */
-export function isBlocked(text: string): boolean {
-  const folded = text
-    .normalize('NFKD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase();
+export function isBlocked(text: string, _lang?: Lang): boolean {
+  const sets = getWordSets();
+  const folded = fold(text);
   const rawWords = folded.split(/\s+/).filter(Boolean);
 
-  if (rawWords.some((raw) => readings(raw).some(isBadWord))) return true;
+  if (rawWords.some((raw) => readings(raw).some((w) => isBadWord(w, sets)))) return true;
 
   // s e x: three or more single letters in a row, read as one word.
   const letters = rawWords.map((raw) => raw.replace(/[^\p{L}]/gu, ''));
   for (let i = 0; i < letters.length; i++) {
     let j = i;
     while (j < letters.length && letters[j]!.length === 1) j++;
-    if (j - i >= 3 && isBadWord(letters.slice(i, j).join(''))) return true;
+    if (j - i >= 3 && isBadWord(letters.slice(i, j).join(''), sets)) return true;
     if (j > i) i = j - 1;
   }
 

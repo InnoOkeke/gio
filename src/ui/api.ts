@@ -1,5 +1,5 @@
 import { en } from '../i18n/locales/en.js';
-import { tr } from './lang-state';
+import { currentLang, tr } from './lang-state';
 interface Envelope<T> {
   success: boolean;
   data?: T;
@@ -73,7 +73,7 @@ async function request<T>(method: string, url: string, body?: unknown, headers: 
     try {
       res = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json', ...headers },
+        headers: { 'Content-Type': 'application/json', 'X-Gio-Lang': currentLang(), ...headers },
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: controller.signal,
       });
@@ -106,9 +106,12 @@ export interface Hint {
 }
 
 export const api = {
-  askTurtle: (prompt: string, code: string | undefined, style: AssistantStyle) => request<{ code: string }>('POST', '/api/ai/logo', { prompt, code, style }),
-  explain: (code: string, style: AssistantStyle) => request<{ text: string }>('POST', '/api/ai/explain', { code, style }),
-  hint: (level: 1 | 2 | 3, code: string, style: AssistantStyle, questId?: string) => request<Hint>('POST', '/api/ai/hint', { level, code, style, questId }),
+  askTurtle: (prompt: string, code: string | undefined, style: AssistantStyle) =>
+    request<{ code: string }>('POST', '/api/ai/logo', { prompt, code, style, lang: currentLang() }),
+  explain: (code: string, style: AssistantStyle) =>
+    request<{ text: string }>('POST', '/api/ai/explain', { code, style, lang: currentLang() }),
+  hint: (level: 1 | 2 | 3, code: string, style: AssistantStyle, questId?: string) =>
+    request<Hint>('POST', '/api/ai/hint', { level, code, style, questId, lang: currentLang() }),
   createProject: (title: string, code: string) => request<OwnedProject>('POST', '/api/projects', { title, code }),
   updateProject: (slug: string, editKey: string, changes: { title?: string; code?: string }) =>
     request<SharedProject>('PUT', `/api/projects/${encodeURIComponent(slug)}`, changes, { 'X-Edit-Key': editKey }),

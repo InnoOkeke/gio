@@ -96,7 +96,7 @@ export function ModePicker() {
         <p className="m-0 text-[18px] font-semibold text-ink-2">{t('mode.subtitle')}</p>
       </div>
 
-      <div className="grid gap-5 medium:grid-cols-2 w-full max-w-[860px]">
+      <div className="grid gap-5 medium:grid-cols-2 w-full max-w-[1360px]">
         {CARDS.map((c, k) => (
           <button
             key={c.id}
@@ -122,9 +122,29 @@ export function ModePicker() {
           </button>
         ))}
       </div>
-      <Link to="/privacy" className="inline-flex min-h-[48px] items-center px-3 text-[16px] font-extrabold text-ink-3 underline underline-offset-4">
-        {t('mode.privacy')}
-      </Link>
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        <Link to="/explore" className="inline-flex min-h-[48px] items-center px-3 text-[16px] font-extrabold text-ink-3 underline underline-offset-4">
+          {t('mode.explore')}
+        </Link>
+        <Link to="/sketchbook" className="inline-flex min-h-[48px] items-center px-3 text-[16px] font-extrabold text-ink-3 underline underline-offset-4">
+          {t('mode.sketchbook')}
+        </Link>
+        <Link to="/mathland" className="inline-flex min-h-[48px] items-center px-3 text-[16px] font-extrabold text-ink-3 underline underline-offset-4">
+          {t('mode.mathland')}
+        </Link>
+        <Link to="/stories" className="inline-flex min-h-[48px] items-center px-3 text-[16px] font-extrabold text-ink-3 underline underline-offset-4">
+          {t('mode.stories')}
+        </Link>
+        <Link to="/seasonal" className="inline-flex min-h-[48px] items-center px-3 text-[16px] font-extrabold text-ink-3 underline underline-offset-4">
+          {t('mode.seasonal')}
+        </Link>
+        <Link to="/parents" className="inline-flex min-h-[48px] items-center px-3 text-[16px] font-extrabold text-ink-3 underline underline-offset-4">
+          {t('mode.parents')}
+        </Link>
+        <Link to="/privacy" className="inline-flex min-h-[48px] items-center px-3 text-[16px] font-extrabold text-ink-3 underline underline-offset-4">
+          {t('mode.privacy')}
+        </Link>
+      </div>
     </div>
   );
 }

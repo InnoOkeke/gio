@@ -6,7 +6,7 @@ import { useLang, useT } from '../lang';
 import { Wordmark } from './GioMark';
 import { LanguageButton, LanguageSheet } from './LanguageButton';
 import { Sheet } from './Sheet';
-import { CloseIcon, GamepadIcon, LeafIcon, MapIcon, PlusIcon, SaveIcon, ShareIcon, SparkleIcon } from './icons';
+import { BookOpenIcon, CameraIcon, CloseIcon, CompassIcon, GamepadIcon, LeafIcon, MapIcon, MicIcon, MusicIcon, PlusIcon, SaveIcon, ShareIcon, SparkleIcon, SparklesIcon, UsersIcon } from './icons';
 
 export interface StudioHeaderProps {
   /** Phones in portrait: icon buttons, a More menu, and the drawing name on its own row. */
@@ -35,6 +35,18 @@ export interface StudioHeaderProps {
   sharing: boolean;
   onShare(): void;
   onNew(): void;
+  onMathland(): void;
+  onStories(): void;
+  onSeasonal(): void;
+  onTalk(): void;
+  onSongs(): void;
+  onTurns(): void;
+  onParents(): void;
+  onClassrooms(): void;
+  onAr(): void;
+  onPhoto(): void;
+  onExplore(): void;
+  onSketchbook(): void;
 }
 
 function TitleInput({ title, onTitle, className }: Pick<StudioHeaderProps, 'title' | 'onTitle'> & { className: string }) {
@@ -67,12 +79,13 @@ function MoreMenu({ p, className = '' }: { p: StudioHeaderProps; className?: str
   };
   return (
     <>
-      <button ref={buttonRef} type="button" className={`btn btn-quiet px-3 studio-icon-btn ${className}`} aria-haspopup="dialog" aria-expanded={open} aria-label={t('btn.more')} onClick={() => setOpen(true)}>
+      <button ref={buttonRef} type="button" className={`btn btn-quiet px-3 xl:px-[18px] studio-icon-btn ${className}`} aria-haspopup="dialog" aria-expanded={open} aria-label={t('btn.more')} onClick={() => setOpen(true)}>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <circle cx="5" cy="12" r="2.2" />
           <circle cx="12" cy="12" r="2.2" />
           <circle cx="19" cy="12" r="2.2" />
         </svg>
+        <span className="hidden xl:inline">{t('btn.more')}</span>
       </button>
       {/* Portalled: the header's backdrop blur would otherwise trap the fixed sheet inside the header. */}
       {open && createPortal(<MoreSheet p={p} firstRef={firstRef} titleId={titleId} close={close} pick={pick} onLanguage={() => setLangOpen(true)} />, document.body)}
@@ -85,6 +98,10 @@ function MoreSheet({ p, firstRef, titleId, close, pick, onLanguage }: { p: Studi
   const t = useT();
   const { lang } = useLang();
   const langName = LANGS.find((l) => l.id === lang)!.name;
+  const showSave = p.compact || p.shortLandscape;
+  const showShare = p.compact;
+  const showLang = p.compact;
+  const hideBelow2xl = p.compact || p.shortLandscape ? 'save-row' : 'save-row 2xl:hidden';
   return (
     <Sheet open variant="sheet" labelledBy={titleId} onClose={close} initialFocus={firstRef} className="bottom-sheet save-panel">
       <div className="px-3 pb-2">
@@ -97,20 +114,62 @@ function MoreSheet({ p, firstRef, titleId, close, pick, onLanguage }: { p: Studi
           </button>
         </div>
         <div className="flex flex-col gap-2 pt-2">
-          <button ref={firstRef} type="button" className="save-row" onClick={pick(p.onSave)} disabled={p.saveDisabled}>
-            <SaveIcon /> <span className="text-[17px] font-black">{p.saveLabel}</span>
-          </button>
-          <button type="button" className="save-row" onClick={pick(p.onShare)} disabled={p.sharing}>
-            <ShareIcon /> <span className="text-[17px] font-black">{t('btn.share')}</span>
-          </button>
-          <button type="button" className="save-row" onClick={pick(p.onNew)}>
+          {showSave && (
+            <button ref={firstRef} type="button" className="save-row" onClick={pick(p.onSave)} disabled={p.saveDisabled}>
+              <SaveIcon /> <span className="text-[17px] font-black">{p.saveLabel}</span>
+            </button>
+          )}
+          {showShare && (
+            <button type="button" className="save-row" onClick={pick(p.onShare)} disabled={p.sharing}>
+              <ShareIcon /> <span className="text-[17px] font-black">{t('btn.share')}</span>
+            </button>
+          )}
+          <button type="button" className={hideBelow2xl} onClick={pick(p.onNew)}>
             <PlusIcon /> <span className="text-[17px] font-black">{t('btn.newDrawing')}</span>
           </button>
-          <button type="button" className="save-row" onClick={pick(p.onChooseAgain)}>
+          <button type="button" className={p.compact ? 'save-row' : 'save-row 2xl:hidden'} onClick={pick(p.onChooseAgain)}>
             <span className="text-[17px] font-black">{t('more.switchMode', { mode: t(`mode.${p.mode}`) })}</span>
           </button>
-          <button type="button" className="save-row" data-lang-button onClick={pick(onLanguage)}>
-            <span className="text-[17px] font-black">{t('lang.button', { name: langName })}</span>
+          {showLang && (
+            <button type="button" className="save-row" data-lang-button onClick={pick(onLanguage)}>
+              <span className="text-[17px] font-black">{t('lang.button', { name: langName })}</span>
+            </button>
+          )}
+          <button ref={showSave ? undefined : firstRef} type="button" className="save-row" onClick={pick(p.onTalk)}>
+            <MicIcon className="text-[#0369a1]" /> <span className="text-[17px] font-black">{t('talk.row')}</span>
+          </button>
+          <button type="button" className="save-row" onClick={pick(p.onMathland)}>
+            <CompassIcon className="text-[#0b7a4f]" /> <span className="text-[17px] font-black">{t('mode.mathland')}</span>
+          </button>
+          <button type="button" className="save-row" onClick={pick(p.onStories)}>
+            <BookOpenIcon className="text-[#c2410c]" /> <span className="text-[17px] font-black">{t('mode.stories')}</span>
+          </button>
+          <button type="button" className="save-row" onClick={pick(p.onSeasonal)}>
+            <SparklesIcon className="text-[#6d28d9]" /> <span className="text-[17px] font-black">{t('mode.seasonal')}</span>
+          </button>
+          <button type="button" className="save-row" onClick={pick(p.onSongs)}>
+            <MusicIcon className="text-[#0b7a4f]" /> <span className="text-[17px] font-black">{t('fun.songs.row')}</span>
+          </button>
+          <button type="button" className="save-row" onClick={pick(p.onTurns)}>
+            <UsersIcon className="text-[#8a5a00]" /> <span className="text-[17px] font-black">{t('fun.turns.row')}</span>
+          </button>
+          <button type="button" className="save-row" onClick={pick(p.onClassrooms)}>
+            <UsersIcon className="text-[#0369a1]" /> <span className="text-[17px] font-black">{t('mode.classrooms')}</span>
+          </button>
+          <button type="button" className="save-row" onClick={pick(p.onAr)}>
+            <CompassIcon className="text-[#0b7a4f]" /> <span className="text-[17px] font-black">{t('mode.ar')}</span>
+          </button>
+          <button type="button" className="save-row" onClick={pick(p.onPhoto)}>
+            <CameraIcon className="text-[#0f8fa6]" /> <span className="text-[17px] font-black">{t('mode.photo')}</span>
+          </button>
+          <button type="button" className="save-row" onClick={pick(p.onExplore)}>
+            <CompassIcon className="text-[#0b7a4f]" /> <span className="text-[17px] font-black">{t('mode.explore')}</span>
+          </button>
+          <button type="button" className="save-row" onClick={pick(p.onSketchbook)}>
+            <BookOpenIcon className="text-[#8a5a00]" /> <span className="text-[17px] font-black">{t('mode.sketchbook')}</span>
+          </button>
+          <button type="button" className="save-row" onClick={pick(p.onParents)}>
+            <span className="text-[17px] font-black">{t('studio.parents')}</span>
           </button>
         </div>
       </div>
@@ -174,7 +233,7 @@ export function StudioHeader(p: StudioHeaderProps) {
                   </button>
                 )}
                 <LanguageButton className="btn btn-quiet min-w-[48px] px-0 xl:px-3" codeClass="hidden xl:inline text-[14px] font-black" />
-                <button type="button" className="btn btn-ghost hidden xl:inline-flex" onClick={p.onChooseAgain} title={t('studio.switchMode.title')}>
+                <button type="button" className="btn btn-ghost hidden 2xl:inline-flex" onClick={p.onChooseAgain} title={t('studio.switchMode.title')}>
                   {t(`mode.${p.mode}`)}
                 </button>
                 <button type="button" className="btn btn-quiet min-w-[48px] px-3 xl:px-[18px]" onClick={p.onGarden} aria-label={t('nav.garden.aria')}>
@@ -189,7 +248,7 @@ export function StudioHeader(p: StudioHeaderProps) {
                   <GamepadIcon className="text-[#7a4cf0]" /> <span className={p.shortLandscape ? 'hidden' : 'hidden xl:inline'}>{t('nav.play')}</span>
                 </button>
                 {!p.shortLandscape && (
-                  <button type="button" className="btn btn-ghost hidden xl:inline-flex" onClick={p.onNew}>
+                  <button type="button" className="btn btn-ghost hidden 2xl:inline-flex" onClick={p.onNew}>
                     <PlusIcon /> {t('btn.new')}
                   </button>
                 )}
@@ -201,7 +260,7 @@ export function StudioHeader(p: StudioHeaderProps) {
                 <button type="button" className="btn btn-primary min-w-[48px] px-3 expanded:px-[18px]" onClick={p.onShare} disabled={p.sharing} aria-label={t('btn.share')}>
                   <ShareIcon /> <span className={p.shortLandscape ? 'hidden' : 'hidden expanded:inline'}>{t('btn.share')}</span>
                 </button>
-                <MoreMenu p={p} className={p.shortLandscape ? '' : 'xl:hidden'} />
+                <MoreMenu p={p} />
               </>
             )}
           </div>

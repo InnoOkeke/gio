@@ -111,7 +111,7 @@ async function main() {
 
   /** Gio's mood on the stage and next to his speech bubble. */
   const moodNow = async () =>
-    evaluate(`['.turtle .gio-pose', '[role=status] .gio-pose'].map((s) => document.querySelector(s)?.getAttribute('data-mood') ?? 'none').join(',')`);
+    evaluate(`['.turtle:not(.turtle-ghost) .gio-pose', '[role=status] .gio-pose'].map((s) => document.querySelector(s)?.getAttribute('data-mood') ?? 'none').join(',')`);
   const pressRun = async () => click('button', 'Run');
   const sheetScroll = (top: number) => evaluate(`(() => { const s = document.querySelector('[role=dialog] .overflow-y-auto'); if (s) s.scrollTop = ${top}; return !!s; })()`);
 
@@ -126,7 +126,7 @@ async function main() {
 
   /** A close-up of Gio on the stage and next to his bubble, so his face can be read. */
   const shotGio = async (name: string) => {
-    for (const [part, sel] of [['stage', '.turtle'], ['bubble', '[role=status] > div']] as const) {
+    for (const [part, sel] of [['stage', '.turtle:not(.turtle-ghost)'], ['bubble', '[role=status] > div']] as const) {
       const box = (await evaluate(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.x + scrollX - 12, y: r.y + scrollY - 12, width: r.width + 24, height: r.height + 24 }; })()`)) as { x: number; y: number; width: number; height: number } | null;
       if (!box) continue;
       await sleep(150);

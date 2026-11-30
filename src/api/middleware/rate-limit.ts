@@ -6,13 +6,14 @@ import type { Request, Response, NextFunction } from 'express';
  * so a restart or deploy does not hand out a fresh budget.
  * `take` counts one request for the given UTC day and returns false once `max` is reached.
  */
-export function dailyCap(options: { max: number; message: string; take: (day: string, max: number) => boolean }) {
-  return (_req: Request, res: Response, next: NextFunction): void => {
+export function dailyCap(options: { max: number; message: string | ((req: Request) => string); take: (day: string, max: number) => boolean }) {
+  return (req: Request, res: Response, next: NextFunction): void => {
     const today = new Date().toISOString().slice(0, 10);
     if (!options.take(today, options.max)) {
       const midnight = new Date(`${today}T00:00:00Z`).getTime() + 86_400_000;
       res.setHeader('Retry-After', String(Math.ceil((midnight - Date.now()) / 1000)));
-      res.status(429).json({ success: false, error: options.message });
+      const error = typeof options.message === 'function' ? options.message(req) : options.message;
+      res.status(429).json({ success: false, error });
       return;
     }
     next();
@@ -23,7 +24,7 @@ export function dailyCap(options: { max: number; message: string; take: (day: st
  * Small in-memory sliding-window limiter, per client IP. Enough for a single server;
  * a multi-instance deployment would need a shared store instead.
  */
-export function rateLimit(options: { windowMs: number; max: number; message: string }) {
+export function rateLimit(options: { windowMs: number; max: number; message: string | ((req: Request) => string) }) {
   const hits = new Map<string, number[]>();
 
   return (req: Request, res: Response, next: NextFunction): void => {
@@ -34,7 +35,8 @@ export function rateLimit(options: { windowMs: number; max: number; message: str
     if (recent.length >= options.max) {
       const retryAfter = Math.ceil((options.windowMs - (now - recent[0]!)) / 1000);
       res.setHeader('Retry-After', String(retryAfter));
-      res.status(429).json({ success: false, error: options.message });
+      const error = typeof options.message === 'function' ? options.message(req) : options.message;
+      res.status(429).json({ success: false, error });
       hits.set(key, recent);
       return;
     }

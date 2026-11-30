@@ -2,7 +2,7 @@ import { useT } from '../lang';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useIsCompact } from '../responsive/useMedia';
-import { CrayonIcon, DownloadIcon, MovieIcon, ShapesIcon, StickerIcon, TrophyIcon } from './icons';
+import { BookOpenIcon, CompassIcon, CrayonIcon, DownloadIcon, MicIcon, MovieIcon, MusicIcon, ResetIcon, SaveIcon, ShapesIcon, SparklesIcon, StickerIcon, TrophyIcon, UsersIcon } from './icons';
 import { Sheet } from './Sheet';
 
 interface ExportMenuProps {
@@ -21,6 +21,26 @@ interface ExportMenuProps {
   onDaily(): void;
   /** Today's puzzle is already solved on this device. */
   dailySolved: boolean;
+  /** Open Coding songs (play musical loops & compose). */
+  onSongs(): void;
+  /** Start Take-turns two-player drawing mode. */
+  onTurns(): void;
+  /** Open Mathland curriculum units. */
+  onMathland(): void;
+  /** Open Seasonal events stages and Gio outfits. */
+  onSeasonal(): void;
+  /** Open Story adventures interactive chapters. */
+  onStories(): void;
+  /** Open Talk with Gio voice & chat companion. */
+  onTalk(): void;
+  /** Save drawing to local Sketchbook wall. */
+  onSaveSketchbook(): void;
+  /** Open Stage studio tools (backdrops, stamps, protractor). */
+  onDecor(): void;
+  /** Turn drawing into a friend puzzle link. */
+  onPuzzleMaker(): void;
+  /** Open local drawing snapshot history. */
+  onHistory(): void;
 }
 
 interface Row {
@@ -35,7 +55,7 @@ interface Row {
 }
 
 /** One "Picture" button that opens the ways to keep a drawing: picture, movie, drawing file and colouring page. */
-export function ExportMenu({ empty, little, onPicture, onMovie, onDrawingFile, onColouring, onSticker, onDaily, dailySolved }: ExportMenuProps) {
+export function ExportMenu({ empty, little, onPicture, onMovie, onDrawingFile, onColouring, onSticker, onDaily, dailySolved, onSongs, onTurns, onMathland, onSeasonal, onStories, onTalk, onSaveSketchbook, onDecor, onPuzzleMaker, onHistory }: ExportMenuProps) {
   const t = useT();
   const compact = useIsCompact();
   const [open, setOpen] = useState(false);
@@ -142,6 +162,94 @@ export function ExportMenu({ empty, little, onPicture, onMovie, onDrawingFile, o
       run: onDaily,
       always: true,
     },
+    {
+      id: 'songs',
+      title: t('fun.songs.row'),
+      help: t('fun.songs.rowHelp'),
+      tile: 'bg-[#e7f7ef] text-[#0b7a4f]',
+      icon: <MusicIcon size={24} />,
+      run: onSongs,
+      always: true,
+    },
+    {
+      id: 'turns',
+      title: t('fun.turns.row'),
+      help: t('fun.turns.rowHelp'),
+      tile: 'bg-[#fff4cc] text-[#8a5a00]',
+      icon: <UsersIcon size={24} />,
+      run: onTurns,
+      always: true,
+    },
+    {
+      id: 'mathland',
+      title: t('mathland.row'),
+      help: t('mathland.rowHelp'),
+      tile: 'bg-[#e1f7ec] text-[#0b7a4f]',
+      icon: <CompassIcon size={24} />,
+      run: onMathland,
+      always: true,
+    },
+    {
+      id: 'seasonal',
+      title: t('seasonal.row'),
+      help: t('seasonal.rowHelp'),
+      tile: 'bg-[#f3e8ff] text-[#6d28d9]',
+      icon: <SparklesIcon size={24} />,
+      run: onSeasonal,
+      always: true,
+    },
+    {
+      id: 'stories',
+      title: t('stories.row'),
+      help: t('stories.rowHelp'),
+      tile: 'bg-[#ffedd5] text-[#c2410c]',
+      icon: <BookOpenIcon size={24} />,
+      run: onStories,
+      always: true,
+    },
+    {
+      id: 'talk',
+      title: t('talk.row'),
+      help: t('talk.rowHelp'),
+      tile: 'bg-[#e0f2fe] text-[#0369a1]',
+      icon: <MicIcon size={24} />,
+      run: onTalk,
+      always: true,
+    },
+    {
+      id: 'sketchbook',
+      title: t('export.sketchbook.row'),
+      help: t('export.sketchbook.help'),
+      tile: 'bg-[#fff4cc] text-[#8a5a00]',
+      icon: <SaveIcon size={24} />,
+      run: onSaveSketchbook,
+    },
+    {
+      id: 'decor',
+      title: t('export.decor.row'),
+      help: t('export.decor.help'),
+      tile: 'bg-[#e1f7ec] text-[#0b7a4f]',
+      icon: <SparklesIcon size={24} />,
+      run: onDecor,
+      always: true,
+    },
+    {
+      id: 'puzzle',
+      title: t('export.puzzle.row'),
+      help: t('export.puzzle.help'),
+      tile: 'bg-[#e3f2ff] text-[#0b4f86]',
+      icon: <TrophyIcon size={24} />,
+      run: onPuzzleMaker,
+    },
+    {
+      id: 'history',
+      title: t('export.history.row'),
+      help: t('export.history.help'),
+      tile: 'bg-[#f2eee4] text-[#44554c]',
+      icon: <ResetIcon size={24} />,
+      run: onHistory,
+      always: true,
+    },
   ];
 
   const pick = (row: Row) => {
@@ -166,6 +274,7 @@ export function ExportMenu({ empty, little, onPicture, onMovie, onDrawingFile, o
             key={row.id}
             type="button"
             className="save-row"
+            data-export={row.id}
             aria-disabled={empty && !row.always}
             onClick={() => pick(row)}
           >

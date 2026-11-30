@@ -292,3 +292,47 @@ export const GamepadIcon = (p: IconProps) => (
     <circle cx="17.5" cy="13" r="0.9" fill="currentColor" stroke="none" />
   </Icon>
 );
+
+export const UsersIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="9" cy="8" r="3" fill="currentColor" fillOpacity={0.2} />
+    <path d="M3.5 19a5.5 5.5 0 0 1 11 0" />
+    <circle cx="16.5" cy="9.5" r="2.5" />
+    <path d="M16 14.2a4.5 4.5 0 0 1 4.5 4.8" />
+  </Icon>
+);
+
+export const GhostIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M6 19.5V11a6 6 0 0 1 12 0v8.5l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5Z" fill="currentColor" fillOpacity={0.18} />
+    <circle cx="10" cy="10.5" r="0.9" fill="currentColor" stroke="none" />
+    <circle cx="14" cy="10.5" r="0.9" fill="currentColor" stroke="none" />
+  </Icon>
+);
+
+export const CompassIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="8.5" fill="currentColor" fillOpacity={0.16} />
+    <path d="m14.8 9.2-1.6 4.4-4.4 1.6 1.6-4.4z" fill="currentColor" stroke="none" />
+  </Icon>
+);
+
+export const SparklesIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7Z" fill="currentColor" fillOpacity={0.2} />
+    <path d="m18.5 4.5.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7Z" />
+  </Icon>
+);
+
+export const BookOpenIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 6.5c-2.2-1.4-4.8-1.6-7.5-.7v12.4c2.7-.9 5.3-.7 7.5.7m0-12.4c2.2-1.4 4.8-1.6 7.5-.7v12.4c-2.7-.9-5.3-.7-7.5.7m0-12.4v12.4" fill="currentColor" fillOpacity={0.14} />
+  </Icon>
+);
+
+export const CameraIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4.5 8.5h2.5l1.5-2h7l1.5 2h2.5a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18v-8a1.5 1.5 0 0 1 1.5-1.5Z" fill="currentColor" fillOpacity={0.16} />
+    <circle cx="12" cy="13.5" r="3" />
+  </Icon>
+);

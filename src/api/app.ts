@@ -5,9 +5,12 @@ import path from 'path';
 import fs from 'fs';
 import healthRouter from './routes/health.js';
 import projectsRouter from './routes/projects.js';
+import classroomsRouter from './routes/classrooms.js';
 import aiRouter from './routes/ai.js';
 import { errorHandler } from './middleware/error-handler.js';
+import { ensureLocales, requestLang } from './middleware/lang.js';
 import { pyHeaders } from './middleware/py.js';
+import { serverError } from '../i18n/index.js';
 
 import { setStaticHeaders, spaFallback } from './middleware/static.js';
 export interface AppOptions {
@@ -27,11 +30,13 @@ export function createApp(options: AppOptions = {}): Express {
   app.use('/py', pyHeaders);
   app.use(express.json({ limit: '100kb' }));
 
+  app.use('/api', ensureLocales);
   app.use('/api/health', healthRouter);
   app.use('/api/projects', projectsRouter);
+  app.use('/api/classrooms', classroomsRouter);
   app.use('/api/ai', aiRouter);
-  app.use('/api', (_req, res) => {
-    res.status(404).json({ success: false, error: 'Not found' });
+  app.use('/api', (req, res) => {
+    res.status(404).json({ success: false, error: serverError(requestLang(req), 'notFound') });
   });
 
   // Serve the built UI in production. In development Vite serves it on :5173 and proxies /api here.

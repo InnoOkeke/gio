@@ -6,6 +6,7 @@ import { localDateKey, weekCopy, weekView, type RewardsState } from '../gio/rewa
 import type { Badge } from '../progress';
 import { localizeFriend, localizeSticker } from '../../i18n/content.js';
 import type { Lang } from '../../i18n/index.js';
+import { useOutfit } from '../gio/outfit';
 import { useLang, useT } from '../lang';
 import { FriendPicture } from './gio/FriendArt';
 import { StickerPicture } from './gio/StickerArt';
@@ -41,6 +42,7 @@ function weekdayName(dateKey: string, lang: Lang): string {
 export function GardenContent({ mode, rewards, quests, completed, badges, onWear }: GardenContentProps) {
   const t = useT();
   const { lang } = useLang();
+  const { worn, unlocked, wear } = useOutfit();
   const [slot, setSlot] = useState(0);
   const [said, setSaid] = useState('');
   const today = localDateKey(new Date());
@@ -217,6 +219,36 @@ export function GardenContent({ mode, rewards, quests, completed, badges, onWear
             <p className="m-0 text-[15px] font-bold text-ink-2">
               {copy.footer}
             </p>
+          </section>
+          <section aria-labelledby="garden-outfits-title" className="rounded-[24px] bg-white p-5 shadow-[var(--shadow-1)] flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 id="garden-outfits-title" className="m-0 text-[18px] font-black">
+                {t('seasonal.gardenTitle')}
+              </h3>
+              <Link to="/seasonal" className="inline-flex min-h-[48px] items-center px-2 text-[14px] font-extrabold text-ink-2 underline underline-offset-4">
+                {t('seasonal.gardenLink')}
+              </Link>
+            </div>
+            {unlocked.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {unlocked.map((id) => {
+                  const active = worn === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={active}
+                      className={`btn min-h-[48px] ${active ? 'btn-primary' : 'btn-quiet'}`}
+                      onClick={() => wear(active ? null : id)}
+                    >
+                      {t(`seasonal.s.${id}.outfit`)}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="m-0 text-[14px] font-semibold text-ink-2">{t('seasonal.lockedOutfit')}</p>
+            )}
           </section>
         </div>
       </div>

@@ -660,7 +660,8 @@ html[data-keyboard='open'] .action-dock {
   right: 0;
   bottom: 0;
   z-index: 50;
-  max-height: calc(var(--vvh, 100dvh) - 12px);
+  /* Keeps clear of the notch / status bar so the Close button is never under it. */
+  max-height: calc(var(--vvh, 100dvh) - max(12px, env(safe-area-inset-top) + 8px));
   overflow-y: auto;
   padding: 8px 12px calc(16px + var(--safe-bottom));
   border-radius: 28px 28px 0 0;
@@ -769,7 +770,8 @@ html[data-keyboard='open'] .action-dock {
   right: 0;
   bottom: 0;
   z-index: 50;
-  max-height: calc(var(--vvh, 100dvh) - 12px);
+  /* Keeps clear of the notch / status bar so the Close button is never under it. */
+  max-height: calc(var(--vvh, 100dvh) - max(12px, env(safe-area-inset-top) + 8px));
   overflow-y: auto;
   padding: 8px 12px calc(12px + var(--safe-bottom));
   border-radius: 28px 28px 0 0;

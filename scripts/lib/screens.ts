@@ -346,7 +346,7 @@ async function gameWhileZoomed(c: Cdp): Promise<void> {
   await sleep(300);
   const zoomed = await readView(c);
   expect(zoomed.scale > 1.5, `zoom in should work during a game, scale is ${zoomed.scale.toFixed(2)}`);
-  const turtle = () => c.evaluate<string>(`document.querySelector('.turtle')?.style.transform ?? ''`);
+  const turtle = () => c.evaluate<string>(`document.querySelector('.turtle:not(.turtle-ghost)')?.style.transform ?? ''`);
   const before = await turtle();
   await c.key('ArrowUp', 'ArrowUp', 38);
   await sleep(700);
@@ -606,7 +606,7 @@ async function hardwareKeyChecks(c: Cdp): Promise<void> {
   await c.evaluate(`document.querySelector('.focus-offer button[aria-label="Not now"]')?.click(); document.querySelector('.cm-content')?.focus()`);
   await sleep(300);
   const line = () => c.evaluate<string>(`document.querySelector('.cm-activeLine')?.textContent ?? ''`);
-  const turtle = () => c.evaluate<string>(`document.querySelector('.turtle')?.style.transform ?? ''`);
+  const turtle = () => c.evaluate<string>(`document.querySelector('.turtle:not(.turtle-ghost)')?.style.transform ?? ''`);
   const length = () => c.evaluate<number>(`document.querySelector('.cm-content')?.textContent.length ?? 0`);
   await c.key('ArrowUp', 'ArrowUp', 38);
   await c.key('ArrowUp', 'ArrowUp', 38);
@@ -825,6 +825,114 @@ export const SCREENS: Screen[] = [
     },
   },
   { id: 'privacy', label: 'Privacy', ready: 'h1', open: (c) => c.seed({ ...coder }, 'privacy', 'h1') },
+  {
+    id: 'parents',
+    label: 'Parents learn along',
+    ready: 'h1',
+    open: (c) => {
+      const s = pathWith([
+        ['c-repeat', 'clean', 0],
+        ['c-square', 'clean', 2],
+      ]);
+      return c.seed(
+        {
+          ...coder,
+          'gio.progress': s.progress,
+          'gio.path': s.path,
+          'gio.rewards': { v: 1, friends: ['olly'], stickers: ['first-drawing', 'loops'], shell: ['loops', null, null, null, null, null], days: [day(-2), day(0)], goldenShell: false },
+          'gio.parents': { v: 1, drawings: { [day(0)]: 4, [day(-2)]: 3 } },
+          'gio.certificate': { v: 1, name: 'Ada' },
+        },
+        'parents',
+        'h1',
+      );
+    },
+  },
+  {
+    id: 'mathland',
+    label: 'Mathland curriculum units',
+    ready: '#mathland-title',
+    open: (c) =>
+      c.seed(
+        {
+          ...coder,
+          'gio.mathland': { v: 1, solved: { 'm-angle-tri': { d: day(0), commands: 3 }, 'm-mult-3x4': { d: day(-1), commands: 5 } } },
+        },
+        'mathland',
+        '#mathland-title',
+      ),
+  },
+  {
+    id: 'seasonal',
+    label: 'Seasonal events & outfits',
+    ready: '#seasonal-title',
+    open: (c) =>
+      c.seed(
+        {
+          ...coder,
+          'gio.seasonal': { v: 1, solved: { 's-spooky-pumpkin': { d: day(0) } }, unlocked: ['spooky'], worn: 'spooky' },
+        },
+        'seasonal',
+        '#seasonal-title',
+      ),
+  },
+  {
+    id: 'stories',
+    label: 'Story adventures',
+    ready: '#stories-title',
+    open: (c) =>
+      c.seed(
+        {
+          ...coder,
+          'gio.stories': { v: 1, solved: { 'st-lagos-bridge': { d: day(0) } } },
+        },
+        'stories',
+        '#stories-title',
+      ),
+  },
+  {
+    id: 'talk-dialog',
+    label: 'Talk with Gio sheet',
+    ready: '#talk-title',
+    open: async (c) => {
+      await c.seed({ ...coder, 'gio.draft': draft('REPEAT 4 [FD 80 RT 90]') }, '?mode=coder');
+      await c.click('button[aria-haspopup=dialog]', 'Picture');
+      await sleep(500);
+      await c.click('button[data-export="talk"]');
+      if (!(await c.waitFor(`!!document.querySelector('#talk-title')`, 10000))) throw new Error('the talk dialog did not open');
+      await sleep(500);
+    },
+  },
+  {
+    id: 'classrooms',
+    label: 'Classrooms & teacher dashboard',
+    ready: '#classrooms-title',
+    open: (c) => c.seed({ ...coder }, 'classrooms', '#classrooms-title'),
+  },
+  {
+    id: 'ar-floor',
+    label: 'AR floor turtle',
+    ready: '#ar-title',
+    open: (c) => c.seed({ ...coder }, 'ar', '#ar-title'),
+  },
+  {
+    id: 'photo-challenges',
+    label: 'Photo challenges: draw from real life',
+    ready: '#photo-title',
+    open: (c) => c.seed({ ...coder }, 'photo', '#photo-title'),
+  },
+  {
+    id: 'explore',
+    label: "Gio's World picture hub",
+    ready: '#explore-title',
+    open: (c) => c.seed({ ...coder }, 'explore', '#explore-title'),
+  },
+  {
+    id: 'sketchbook',
+    label: 'My Sketchbook offline art wall',
+    ready: '#sketchbook-title',
+    open: (c) => c.seed({ ...coder, 'gio.sketchbook': [{ id: 's1', title: 'Star', code: 'REPEAT 5 [FD 90 RT 144]', mode: 'coder', savedAt: '2026-11-30' }] }, 'sketchbook', '#sketchbook-title'),
+  },
   { id: 'not-found', label: 'Not found', ready: 'h1', open: (c) => c.seed({ ...coder }, 'nothing-here', 'h1') },
   {
     id: 'replay-dialog',

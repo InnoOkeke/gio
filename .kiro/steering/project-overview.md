@@ -56,10 +56,9 @@ The app runs on **port 3001** (to avoid conflict with GhostLink on 3000).
 
 ## Design Notes
 - GIO has one look: bright, friendly and touch-first (see docs/RESPONSIVE.md). There are no themes.
-- The nostalgia lives in the demo video, not the app: it opens with a 1980s-style green-on-black Logo screen (our own page in docs/video/, no third-party footage or trademarks), then cuts to GIO drawing the same picture.
 
 ## Hackathon Compliance Reminders
 - Never add `.kiro/` to `.gitignore`
 - MIT LICENSE must be at root and visible
 - Category is **Resurrection** — the write-up must clearly explain what Logo was and why it faded
-- Demo video under 3 minutes, public on YouTube, with no copyrighted music or footage — open with the then-and-now cut
+- Demo video under 3 minutes, public on YouTube, with no copyrighted music or footage

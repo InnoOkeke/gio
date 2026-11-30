@@ -6,7 +6,7 @@ import { conceptText, localizeQuest, localizeStage } from '../../i18n/content.js
 import { useLang, useT } from '../lang';
 import type { Star } from '../path/state';
 import { useVoice } from '../voice';
-import { CheckIcon, MicIcon, StarIcon, TrophyIcon } from './icons';
+import { CheckIcon, GhostIcon, MicIcon, StarIcon, TrophyIcon } from './icons';
 import { TargetPreview } from './TargetPreview';
 interface QuestCardProps {
   quest: Quest;
@@ -27,15 +27,17 @@ interface QuestCardProps {
   onLeave(): void;
   /** Spoken commands during a quest (run, hint, explain...). */
   onVoice(text: string): void;
+  /** Optional ghost race toggle when the child has solved this quest before. */
+  ghost?: { commands: number; active: boolean; onToggle(): void } | null;
 }
 
 /** Shown above the studio while a quest is active: where it sits on the map, and how it went. */
-export function QuestCard({ quest: source, done, feedback, star, hinted, review, eyebrow, nextLabel, onHint, onNext, onLeave, onVoice }: QuestCardProps) {
+export function QuestCard({ quest: source, done, feedback, star, hinted, review, eyebrow, nextLabel, onHint, onNext, onLeave, onVoice, ghost }: QuestCardProps) {
   const t = useT();
   const { lang } = useLang();
   const quest = localizeQuest(source, lang);
   const c = conceptText(quest.concept, CONCEPTS[quest.concept], lang);
-  const voice = useVoice(onVoice);
+  const voice = useVoice(onVoice, lang);
   const place = placeOf(quest.id);
   const islandName = place ? localizeStage(place.island, lang).name : '';
   const lines = mapLinesFor(quest.audience, lang);
@@ -90,6 +92,17 @@ export function QuestCard({ quest: source, done, feedback, star, hinted, review,
         ) : (
           <button type="button" className="btn btn-quiet" onClick={onHint}>
             {t('btn.hint')}
+          </button>
+        )}
+        {ghost && !done && (
+          <button
+            type="button"
+            className={`btn min-h-[48px] ${ghost.active ? 'btn-primary' : 'btn-quiet'}`}
+            aria-pressed={ghost.active}
+            onClick={ghost.onToggle}
+            title={t('fun.ghost.help', { n: ghost.commands })}
+          >
+            <GhostIcon size={18} /> {ghost.active ? t('fun.ghost.on', { n: ghost.commands }) : t('fun.ghost.toggle', { n: ghost.commands })}
           </button>
         )}
         <button type="button" className="btn btn-ghost" onClick={onLeave}>
