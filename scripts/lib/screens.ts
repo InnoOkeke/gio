@@ -543,6 +543,31 @@ const KEYBOARD_FACTS = `(() => {
 })()`;
 const readKeyboard = (c: Cdp) => c.evaluate<KeyboardFacts>(KEYBOARD_FACTS).then((f) => f as KeyboardFacts);
 
+/**
+ * Typing to Gio on a touch screen: the keyboard coming up (on Android it shrinks the window) must not hide or
+ * rebuild the Ask box, or the input loses focus and the keyboard closes at once.
+ */
+async function askKeyboardChecks(c: Cdp): Promise<void> {
+  await c.seed({ ...coder, 'gio.progress': CODER_PROGRESS }, '?mode=coder');
+  const coarse = (await c.evaluate<boolean>(`matchMedia('(pointer: coarse)').matches`)) === true;
+  if (!coarse) return;
+  const visibleInput = `(() => { const i = [...document.querySelectorAll('.ask-fold input, [role=dialog] .ask-fold input, input[type=text]')].find((e) => e.closest('.ask-fold') && e.getBoundingClientRect().height > 0); return i ?? null; })()`;
+  if (!(await c.evaluate<boolean>(`!!${visibleInput}`))) {
+    // Folded on this screen size: open it from its bar, the action bar (phones) or the header (short landscape).
+    await c.evaluate(`(document.querySelector('.ask-bar') ?? document.querySelector('[aria-controls="ask-fold-body"]'))?.click()`);
+    await sleep(500);
+  }
+  if (!(await c.evaluate<boolean>(`!!${visibleInput}`))) return; // No typed Ask box on this screen (phones open it from the action bar).
+  await c.evaluate(`(() => { const i = ${visibleInput}; i.focus(); i.value = ''; })()`);
+  await sleep(200);
+  await pressKeyboardUp(c);
+  await sleep(800);
+  // The screen rearranging for the keyboard is expected; the layout is measured after it settles.
+  await c.evaluate(`window.__cls = 0`);
+  const after = await c.evaluate<{ focused: boolean; height: number }>(`(() => { const a = document.activeElement; return { focused: !!a && a.tagName === 'INPUT' && !!a.closest('.ask-fold'), height: a ? a.getBoundingClientRect().height : 0 }; })()`);
+  expect(!!after && after.focused && after.height > 0, `the Ask box keeps focus when the keyboard comes up (focused ${after?.focused}, height ${after?.height})`);
+}
+
 /** Leaves the browser at the keyboard-up height so the layout facts are read with the keyboard open; the runner re-applies the device before the next screen. */
 async function keyboardChecks(c: Cdp): Promise<void> {
   await c.seed({ ...coder, 'gio.progress': CODER_PROGRESS, 'gio.draft': draft('') }, '?mode=coder');
@@ -1260,5 +1285,6 @@ export const SCREENS: Screen[] = [
   },
   { id: 'adventure-castle-king', label: 'Adventure: the Grumble King, the final boss (Turtle Coders)', ready: '.adv-scene-box', open: (c) => c.seed(waveBSeed('coder', 'castle-08'), 'adventure/castle-08', '.adv-scene-box') },
   { id: 'adventure-little-cave', label: 'Adventure: Little Turtles in the Crystal Cave with nested repeat blocks', ready: '.adv-scene-box', open: (c) => c.seed(waveBSeed('little', 'cave-04'), 'adventure/cave-04', '.adv-scene-box') },  { id: 'keyboard-editor', label: 'Keyboard-open editor with the command key row', open: keyboardChecks },
+  { id: 'ask-keyboard', label: 'Typing to Gio: the keyboard coming up keeps the Ask box and its focus', open: askKeyboardChecks },
   { id: 'hardware-keys', label: 'Hardware keyboard on tablets: arrows, Tab and Escape in the editor', open: hardwareKeyChecks },
 ];

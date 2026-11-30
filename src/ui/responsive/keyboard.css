@@ -71,10 +71,12 @@ html[data-keyboard='open'] .command-shelf {
 html[data-keyboard='open'][data-layout] .studio-stage-box {
   width: min(calc(var(--vvh, 100dvh) * 0.3), 100cqw);
 }
+/* :not(:focus-within) keeps the box a child is typing in (Ask Gio, a take-turns command) on screen:
+   hiding it would blur the input and close the keyboard straight away. */
 html[data-keyboard='open'] .studio-footer,
-html[data-keyboard='open'] .studio-extras,
-html[data-keyboard='open'] .ask-fold,
-html[data-keyboard='open'] .studio-stage-pane .studio-controls,
+html[data-keyboard='open'] .studio-extras:not(:focus-within),
+html[data-keyboard='open'] .ask-fold:not(:focus-within),
+html[data-keyboard='open'] .studio-stage-pane .studio-controls:not(:focus-within),
 html[data-keyboard='open'] .studio-stage-pane .zoom-control {
   display: none;
 }

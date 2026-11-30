@@ -56,21 +56,41 @@ const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayout
 
 const WindowClassContext = createContext<WindowClassState | null>(null);
 
+/** True while a child is typing: an input, a text area or the code editor has focus. */
+function typing(): boolean {
+  const el = document.activeElement as HTMLElement | null;
+  if (!el) return false;
+  return el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable;
+}
+
 function useWindowClassInternal(enabled = true): WindowClassState {
   const [state, setState] = useState<WindowClassState>(read);
 
   useEffect(() => {
     if (!enabled) return;
     const lists = Object.values(QUERIES).map((q) => window.matchMedia(q));
+    let width = window.innerWidth;
     const update = () =>
       setState((prev) => {
         const next = read();
+        // On Android the on-screen keyboard shrinks the window's height. If that changed the layout, the box
+        // being typed in would be rebuilt, lose focus and close the keyboard at once. So while a child types
+        // and only the height changed, the height-based parts stay as they were. Rotating changes the width.
+        if (typing() && window.innerWidth === width) {
+          const held = { ...next, layout: prev.layout, landscape: prev.landscape, shortLandscape: prev.shortLandscape };
+          return same(prev, held) ? prev : held;
+        }
+        width = window.innerWidth;
         return same(prev, next) ? prev : next;
       });
+    // When typing ends (the keyboard closes), settle on the real layout.
+    const settle = () => window.setTimeout(update, 150);
     for (const l of lists) l.addEventListener('change', update);
+    document.addEventListener('focusout', settle);
     update();
     return () => {
       for (const l of lists) l.removeEventListener('change', update);
+      document.removeEventListener('focusout', settle);
     };
   }, [enabled]);
 
